@@ -27,10 +27,15 @@ public class HomeController : Controller
 
     public IActionResult Index()
     {
-        // Students land on their own My Dashboard instead of the Owner home.
+        // Students land on My Dashboard; Owners land on the Owner Dashboard.
         if (User.IsInRole("Student"))
         {
             return RedirectToAction("MyDashboard", "Dashboard");
+        }
+
+        if (User.IsInRole("Owner"))
+        {
+            return RedirectToAction("Index", "Dashboard");
         }
 
         string userId = GetUserId();

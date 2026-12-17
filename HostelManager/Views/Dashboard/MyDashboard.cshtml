@@ -15,6 +15,33 @@
 }
 else
 {
+    int daysLeft = (Model.NextDueDate.Date - DateTime.Today).Days;
+
+    if (daysLeft < 0)
+    {
+        <div class="alert alert-danger mt-3">
+            <strong>Overdue by @(-daysLeft) day(s).</strong> Please pay your hostel fee and upload the screenshot.
+        </div>
+    }
+    else if (daysLeft == 0)
+    {
+        <div class="alert alert-warning mt-3">
+            <strong>Due today.</strong> Please pay your hostel fee today and upload the screenshot.
+        </div>
+    }
+    else if (daysLeft == 1)
+    {
+        <div class="alert alert-info mt-3">
+            <strong>Due tomorrow.</strong> Your hostel fee is due on @Model.NextDueDate.ToString("dd MMM yyyy").
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success mt-3">
+            <strong>All paid up!</strong> Your next payment is due on @Model.NextDueDate.ToString("dd MMM yyyy").
+        </div>
+    }
+
     <div class="card mt-3">
         <div class="card-header fw-bold">My Stay Details</div>
         <div class="card-body">
