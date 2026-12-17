@@ -1,0 +1,28 @@
+# Project-specific private uploads (payment screenshots)
+PrivateUploads/
+HostelManager/PrivateUploads/
+
+# .NET build outputs
+bin/
+obj/
+publish/
+out/
+
+# Visual Studio & IDE files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Rider / VS Code
+.idea/
+
+# Test results & logs
+TestResults/
+*.log
+
+# Local secrets / overrides
+secrets.json
+appsettings.*.local.json
