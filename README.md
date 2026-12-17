@@ -1,41 +1,18 @@
 # HostelManager — Multi-Owner Hostel Management System
 
-A beginner-friendly, SaaS-style **ASP.NET Core MVC** web application for managing hostels, rooms, beds, students, UPI payment proof verification, and automated daily payment reminders. Multiple hostel owners can register on the same site and manage unlimited hostels with strict per-owner data isolation.
+ SaaS-style **ASP.NET Core MVC** web application for managing hostels, rooms, beds, students, UPI payment proof verification, and automated daily payment reminders. Multiple hostel owners can register on the same site and manage unlimited hostels with strict per-owner data isolation.
 
 ---
 
 ## Key Features
 
 ### Owner Side
-- **Public Owner Registration & Profile:** Owners register with their name, email, password, and personal **UPI ID**, and can update their display name or UPI ID anytime (`OwnerProfileController`).
+- **Public Owner Registration & Profile:** Owners register with their name, email, password.
 - **Unlimited Hostels:** Create, edit, and delete any number of hostels (`HostelController`), with live room, bed, and active-student counts calculated via `Count()`.
-- **Rooms & Beds:** Create rooms with auto-generated beds (`Bed 1` to `Bed N`) and an optional room photo (`RoomController`), view a **Room Details** page with live Total / Filled / Empty bed counts, and add or remove beds (`BedController`). Filled beds and parents with child records are protected from deletion.
-- **Student Management:** Assign students to free beds (`Hostel - Room - Bed`), auto-create their `Student` login account, set `NextDueDate` automatically (`JoinDate + 1 month`), edit due dates or move beds, reset student passwords, or **Mark as Left** (frees the bed while keeping history) (`StudentController`).
 - **Owner Dashboard:** View per-hostel occupancy summaries, pending payment count, and a hostel-filterable table of active students who are due tomorrow, due today, or overdue (`DashboardController`).
 
 ### Student Side
 - **My Dashboard:** Students log in with the credentials created by their owner to see only their own hostel, room, bed, monthly fee, next due date, and a live status banner (**All paid up**, **Due tomorrow**, **Due today**, or **Overdue by N days**). Students who have left see a clear notice with no payment options.
-- **UPI Payment Requests & History:** View the owner's UPI ID, select 1–12 months (including advance payments), upload a `.jpg`/`.jpeg`/`.png` screenshot (max 5 MB), and track `Pending`, `Approved`, or `Rejected` requests (`PaymentController`).
-
-### Payments & Billing Rules
-- **No Payment Gateway Required:** Students pay via their own UPI app and upload proof.
-- **Server-Side Totals:** `AmountPaid` is always calculated on the server (`MonthlyFee × MonthsPaid`).
-- **Idempotent Approval:** Only `Pending` payments can be approved or rejected. Approving a payment advances `NextDueDate` from the **old due date** via `BillingRules.AddPeriods`—late payments never shift the billing cycle.
-
-### Automated Daily Email Reminders
-- **Hourly Background Job (`ReminderService`):** Wakes up every hour and runs `ReminderRunner` after the configured `ReminderTime` (default `08:00` in `appsettings.json`).
-- **Smart Notifications:** Sends individual reminders to active students (`DayBefore`, `DueToday`, `Overdue`) and **one isolated daily summary email per owner** listing only their own students.
-- **No Duplicates:** Every sent email is recorded in `ReminderLogs` so reminders are never sent twice on the same day.
-- **Console Fallback:** If SMTP settings are not configured in User Secrets, emails are written to the terminal console log for easy local testing.
-- **Test Trigger:** Owners have a **Reminders → Run Reminders Now** page (`ReminderController`) to test today's reminders for their own hostels.
-
-### Security & Multi-Owner Isolation
-- **Role-Based Access:** Separate `Owner` and `Student` roles enforced with `[Authorize(Roles = "...")]` and a site-wide `FallbackPolicy` requiring login.
-- **Strict Ownership Filtering:** Every owner query filters by the logged-in user's Id (`ClaimTypes.NameIdentifier`); accessing another owner's hostel, room, bed, student, or payment returns `404 NotFound()`.
-- **Private Screenshots:** Payment screenshots are saved in `PrivateUploads/payments` (outside `wwwroot` and ignored by Git) and served only through `PaymentController.Screenshot(id)` to the payment's student or hostel owner.
-- **CSRF Protection:** All `POST` forms are protected with `[ValidateAntiForgeryToken]`.
-
----
 
 ## Tech Stack
 
