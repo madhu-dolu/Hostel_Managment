@@ -97,9 +97,10 @@ public class RoomController : Controller
             return NotFound();
         }
 
-        // Load all rooms of this hostel with their Beds, then calculate counts using Count() (BR29).
+        // Load all rooms of this hostel with their Beds and active Students, then calculate counts using Count() (BR29).
         List<Room> rooms = _context.Rooms
             .Include(r => r.Beds)
+            .ThenInclude(b => b.Student)
             .Where(r => r.HostelId == hostel.Id)
             .OrderBy(r => r.RoomNumber)
             .ToList();
@@ -108,8 +109,7 @@ public class RoomController : Controller
         foreach (Room room in rooms)
         {
             int totalBeds = room.Beds.Count();
-            // FilledBeds will count active students on beds once Students are added in Phase 4.
-            int filledBeds = 0;
+            int filledBeds = room.Beds.Count(b => b.Student != null && b.Student.IsActive);
             int availableBeds = totalBeds - filledBeds;
 
             model.Add(new RoomListViewModel
@@ -133,10 +133,11 @@ public class RoomController : Controller
     {
         string ownerId = GetOwnerId();
 
-        // Load room + hostel + beds, checking ownership (BR20, BR21).
+        // Load room + hostel + beds + students, checking ownership (BR20, BR21).
         Room? room = _context.Rooms
             .Include(r => r.Hostel)
             .Include(r => r.Beds)
+            .ThenInclude(b => b.Student)
             .FirstOrDefault(r => r.Id == id && r.Hostel!.OwnerId == ownerId);
 
         if (room == null)
@@ -145,19 +146,19 @@ public class RoomController : Controller
         }
 
         int totalBeds = room.Beds.Count();
-        // FilledBeds will count active students on beds once Students are added in Phase 4.
-        int filledBeds = 0;
+        int filledBeds = room.Beds.Count(b => b.Student != null && b.Student.IsActive);
         int emptyBeds = totalBeds - filledBeds;
 
         var bedItems = new List<BedListItemViewModel>();
         foreach (Bed bed in room.Beds.OrderBy(b => b.BedNumber))
         {
+            bool isFilled = bed.Student != null && bed.Student.IsActive;
             bedItems.Add(new BedListItemViewModel
             {
                 Id = bed.Id,
                 BedNumber = bed.BedNumber,
-                IsFilled = false,
-                StudentName = null
+                IsFilled = isFilled,
+                StudentName = isFilled ? bed.Student!.Name : null
             });
         }
 

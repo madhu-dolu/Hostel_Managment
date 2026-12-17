@@ -1,0 +1,68 @@
+@model List<HostelManager.Models.Student>
+@{
+    ViewData["Title"] = "Students";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>My Students</h2>
+    <a asp-action="Create" class="btn btn-primary">Add Student</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        You have no students yet. Make sure you have created a hostel, room, and beds first, then click <strong>Add Student</strong>.
+    </div>
+}
+else
+{
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Name</th>
+                <th>Hostel</th>
+                <th>Room / Bed</th>
+                <th>Monthly Fee</th>
+                <th>Next Due Date</th>
+                <th>Status</th>
+                <th style="width: 240px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in Model)
+            {
+                <tr>
+                    <td>@student.Name</td>
+                    <td>@student.Hostel?.Name</td>
+                    <td>
+                        @if (student.Bed != null)
+                        {
+                            <span>Room @student.Bed.Room?.RoomNumber - Bed @student.Bed.BedNumber</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">No bed</span>
+                        }
+                    </td>
+                    <td>@student.MonthlyFee.ToString("0.00")</td>
+                    <td>@student.NextDueDate.ToString("dd MMM yyyy")</td>
+                    <td>
+                        @if (student.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Left</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@student.Id" class="btn btn-sm btn-outline-info">Details</a>
+                        <a asp-action="Edit" asp-route-id="@student.Id" class="btn btn-sm btn-outline-primary ms-1">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@student.Id" class="btn btn-sm btn-outline-danger ms-1">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

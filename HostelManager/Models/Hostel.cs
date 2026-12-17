@@ -24,6 +24,7 @@ public class Hostel
     [Display(Name = "Warden Name")]
     public string WardenName { get; set; } = string.Empty;
 
-    // Navigation property: one hostel has many rooms.
+    // Navigation property: one hostel has many rooms and many students.
     public List<Room> Rooms { get; set; } = new();
+    public List<Student> Students { get; set; } = new();
 }

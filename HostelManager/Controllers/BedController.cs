@@ -42,21 +42,22 @@ public class BedController : Controller
         }
 
         List<Bed> beds = _context.Beds
+            .Include(b => b.Student)
             .Where(b => b.RoomId == room.Id)
             .OrderBy(b => b.BedNumber)
             .ToList();
 
         // Build status items (Filled with student name, or Available) for each bed (BR29).
-        // Note: Active student lookup will be wired in Phase 4 when the Student model is added.
         var model = new List<BedListItemViewModel>();
         foreach (Bed bed in beds)
         {
+            bool isFilled = bed.Student != null && bed.Student.IsActive;
             model.Add(new BedListItemViewModel
             {
                 Id = bed.Id,
                 BedNumber = bed.BedNumber,
-                IsFilled = false,
-                StudentName = null
+                IsFilled = isFilled,
+                StudentName = isFilled ? bed.Student!.Name : null
             });
         }
 
@@ -122,6 +123,14 @@ public class BedController : Controller
 
         int roomId = bed.RoomId;
         int bedNumber = bed.BedNumber;
+
+        // BR30: A filled bed (one that has an active student) cannot be deleted.
+        bool isFilled = _context.Students.Any(s => s.BedId == bed.Id && s.IsActive);
+        if (isFilled)
+        {
+            TempData["Error"] = "Cannot delete this bed because a student is currently assigned to it.";
+            return RedirectToAction("Index", new { roomId });
+        }
 
         try
         {

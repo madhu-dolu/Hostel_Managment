@@ -1,0 +1,77 @@
+@model HostelManager.Models.ViewModels.StudentCreateViewModel
+@{
+    ViewData["Title"] = "Add Student";
+    var freeBeds = ViewBag.FreeBeds as List<SelectListItem> ?? new List<SelectListItem>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2 class="mb-3">Add Student</h2>
+
+        @if (freeBeds.Count == 0)
+        {
+            <div class="alert alert-warning">
+                There are no free beds in your hostels right now. Please add a room or bed first.
+            </div>
+        }
+
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="BedId" class="form-label"></label>
+                <select asp-for="BedId" asp-items="freeBeds" class="form-select">
+                    <option value="">-- Select a free bed --</option>
+                </select>
+                <span asp-validation-for="BedId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" placeholder="student@example.com" />
+                <div class="form-text">Used by the student to log in. Must be unique.</div>
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TemporaryPassword" class="form-label"></label>
+                <input asp-for="TemporaryPassword" class="form-control" />
+                <div class="form-text">Share this password with the student so they can log in.</div>
+                <span asp-validation-for="TemporaryPassword" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="JoinDate" class="form-label"></label>
+                    <input asp-for="JoinDate" type="date" class="form-control" />
+                    <div class="form-text">Next due date will be set 1 month after Join Date.</div>
+                    <span asp-validation-for="JoinDate" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="MonthlyFee" class="form-label"></label>
+                    <input asp-for="MonthlyFee" class="form-control" />
+                    <span asp-validation-for="MonthlyFee" class="text-danger"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" disabled="@(freeBeds.Count == 0)">Save Student</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

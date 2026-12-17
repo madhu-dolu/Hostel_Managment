@@ -32,12 +32,31 @@ public class HostelController : Controller
         string ownerId = GetOwnerId();
 
         // Only load hostels that belong to this owner (BR20).
+        // Include Rooms->Beds and Students so we can calculate counts with Count() (BR5).
         List<Hostel> hostels = _context.Hostels
+            .Include(h => h.Rooms)
+            .ThenInclude(r => r.Beds)
+            .Include(h => h.Students)
             .Where(h => h.OwnerId == ownerId)
             .OrderBy(h => h.Name)
             .ToList();
 
-        return View(hostels);
+        var model = new List<HostelListViewModel>();
+        foreach (Hostel hostel in hostels)
+        {
+            model.Add(new HostelListViewModel
+            {
+                Id = hostel.Id,
+                Name = hostel.Name,
+                Address = hostel.Address,
+                WardenName = hostel.WardenName,
+                RoomCount = hostel.Rooms.Count(),
+                BedCount = hostel.Rooms.Sum(r => r.Beds.Count()),
+                ActiveStudentCount = hostel.Students.Count(s => s.IsActive)
+            });
+        }
+
+        return View(model);
     }
 
     // GET: /Hostel/Create
@@ -185,11 +204,18 @@ public class HostelController : Controller
             return NotFound();
         }
 
-        // BR6: A hostel that has rooms cannot be deleted.
+        // BR6: A hostel that has rooms or any student (even one who left) cannot be deleted.
         bool hasRooms = _context.Rooms.Any(r => r.HostelId == hostel.Id);
         if (hasRooms)
         {
             TempData["Error"] = "Cannot delete this hostel because it still has rooms. Delete its rooms first.";
+            return RedirectToAction("Index");
+        }
+
+        bool hasStudents = _context.Students.Any(s => s.HostelId == hostel.Id);
+        if (hasStudents)
+        {
+            TempData["Error"] = "Cannot delete this hostel because it has student records.";
             return RedirectToAction("Index");
         }
 

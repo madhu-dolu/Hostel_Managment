@@ -17,6 +17,7 @@ public class Bed
     [Required]
     public int RoomId { get; set; }
 
-    // Navigation property back to the Room.
+    // Navigation property back to the Room and optional active Student.
     public Room? Room { get; set; }
+    public Student? Student { get; set; }
 }

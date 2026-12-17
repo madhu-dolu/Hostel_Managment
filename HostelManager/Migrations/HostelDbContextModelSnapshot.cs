@@ -137,6 +137,68 @@ namespace HostelManager.Migrations
                     b.ToTable("Rooms");
                 });
 
+            modelBuilder.Entity("HostelManager.Models.Student", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BedId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("HostelId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("JoinDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("MonthlyFee")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("NextDueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BedId")
+                        .IsUnique()
+                        .HasFilter("[BedId] IS NOT NULL");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("HostelId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[UserId] IS NOT NULL");
+
+                    b.ToTable("Students");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -375,6 +437,29 @@ namespace HostelManager.Migrations
                     b.Navigation("Hostel");
                 });
 
+            modelBuilder.Entity("HostelManager.Models.Student", b =>
+                {
+                    b.HasOne("HostelManager.Models.Bed", "Bed")
+                        .WithOne("Student")
+                        .HasForeignKey("HostelManager.Models.Student", "BedId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HostelManager.Models.Hostel", "Hostel")
+                        .WithMany("Students")
+                        .HasForeignKey("HostelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("HostelManager.Models.Student", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Bed");
+
+                    b.Navigation("Hostel");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -426,9 +511,16 @@ namespace HostelManager.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("HostelManager.Models.Bed", b =>
+                {
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("HostelManager.Models.Hostel", b =>
                 {
                     b.Navigation("Rooms");
+
+                    b.Navigation("Students");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Room", b =>

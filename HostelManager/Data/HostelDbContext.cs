@@ -18,9 +18,10 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     // Represents the Hostels table in the database.
     public DbSet<Hostel> Hostels { get; set; }
 
-    // Represents the Rooms and Beds tables in the database.
+    // Represents the Rooms, Beds, and Students tables in the database.
     public DbSet<Room> Rooms { get; set; }
     public DbSet<Bed> Beds { get; set; }
+    public DbSet<Student> Students { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -73,6 +74,42 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .HasOne(b => b.Room)
             .WithMany(r => r.Beds)
             .HasForeignKey(b => b.RoomId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Student Email must be unique across the whole system (BR24).
+        builder.Entity<Student>()
+            .HasIndex(s => s.Email)
+            .IsUnique();
+
+        // At most one student can be assigned to a given non-null BedId (BR3).
+        builder.Entity<Student>()
+            .HasIndex(s => s.BedId)
+            .IsUnique();
+
+        // Each student login UserId can belong to at most one Student row.
+        builder.Entity<Student>()
+            .HasIndex(s => s.UserId)
+            .IsUnique();
+
+        // Student -> Hostel (Restrict delete so a hostel with students cannot be deleted).
+        builder.Entity<Student>()
+            .HasOne(s => s.Hostel)
+            .WithMany(h => h.Students)
+            .HasForeignKey(s => s.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Student -> Bed (optional 0..1, Restrict delete).
+        builder.Entity<Student>()
+            .HasOne(s => s.Bed)
+            .WithOne(b => b.Student)
+            .HasForeignKey<Student>(s => s.BedId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Student -> AspNetUsers (optional, Restrict delete).
+        builder.Entity<Student>()
+            .HasOne<IdentityUser>()
+            .WithOne()
+            .HasForeignKey<Student>(s => s.UserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

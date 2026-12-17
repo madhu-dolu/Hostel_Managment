@@ -1,4 +1,4 @@
-@model List<HostelManager.Models.Hostel>
+@model List<HostelManager.Models.ViewModels.HostelListViewModel>
 @{
     ViewData["Title"] = "My Hostels";
 }
@@ -22,6 +22,9 @@ else
                 <th>Name</th>
                 <th>Address</th>
                 <th>Warden Name</th>
+                <th>Rooms</th>
+                <th>Beds</th>
+                <th>Students Staying</th>
                 <th style="width: 240px;">Actions</th>
             </tr>
         </thead>
@@ -32,6 +35,9 @@ else
                     <td>@hostel.Name</td>
                     <td>@hostel.Address</td>
                     <td>@hostel.WardenName</td>
+                    <td>@hostel.RoomCount</td>
+                    <td>@hostel.BedCount</td>
+                    <td>@hostel.ActiveStudentCount</td>
                     <td>
                         <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@hostel.Id" class="btn btn-sm btn-outline-success">Rooms</a>
                         <a asp-action="Edit" asp-route-id="@hostel.Id" class="btn btn-sm btn-outline-primary ms-1">Edit</a>
