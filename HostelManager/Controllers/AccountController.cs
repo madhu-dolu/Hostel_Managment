@@ -120,6 +120,13 @@ public class AccountController : Controller
                 return Redirect(returnUrl);
             }
 
+            // Send Students to My Dashboard and Owners to the Owner Home.
+            IdentityUser? loggedInUser = await _userManager.FindByEmailAsync(model.Email.Trim());
+            if (loggedInUser != null && await _userManager.IsInRoleAsync(loggedInUser, "Student"))
+            {
+                return RedirectToAction("MyDashboard", "Dashboard");
+            }
+
             return RedirectToAction("Index", "Home");
         }
 

@@ -37,6 +37,12 @@
                                     <a class="nav-link text-dark" asp-controller="OwnerProfile" asp-action="Index">My Profile</a>
                                 </li>
                             }
+                            @if (User.IsInRole("Student"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Dashboard" asp-action="MyDashboard">My Dashboard</a>
+                                </li>
+                            }
                         }
                     </ul>
                     <ul class="navbar-nav">

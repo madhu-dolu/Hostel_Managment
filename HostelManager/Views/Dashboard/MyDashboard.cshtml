@@ -1,0 +1,39 @@
+@model HostelManager.Models.Student
+@{
+    ViewData["Title"] = "My Dashboard";
+}
+
+<h2 class="mb-3">My Dashboard</h2>
+<p class="text-muted">Welcome, <strong>@Model.Name</strong></p>
+
+@if (!Model.IsActive)
+{
+    <div class="alert alert-warning mt-3">
+        <h5>You are no longer staying in this hostel</h5>
+        <p class="mb-0">Your stay at <strong>@Model.Hostel?.Name</strong> has ended, so no payment options are available.</p>
+    </div>
+}
+else
+{
+    <div class="card mt-3">
+        <div class="card-header fw-bold">My Stay Details</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Hostel</dt>
+                <dd class="col-sm-8">@Model.Hostel?.Name</dd>
+
+                <dt class="col-sm-4">Room Number</dt>
+                <dd class="col-sm-8">@Model.Bed?.Room?.RoomNumber</dd>
+
+                <dt class="col-sm-4">Bed Number</dt>
+                <dd class="col-sm-8">Bed @Model.Bed?.BedNumber</dd>
+
+                <dt class="col-sm-4">Monthly Fee</dt>
+                <dd class="col-sm-8">@Model.MonthlyFee.ToString("0.00")</dd>
+
+                <dt class="col-sm-4">Next Due Date</dt>
+                <dd class="col-sm-8"><strong>@Model.NextDueDate.ToString("dd MMM yyyy")</strong></dd>
+            </dl>
+        </div>
+    </div>
+}

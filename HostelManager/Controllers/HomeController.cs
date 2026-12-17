@@ -9,6 +9,7 @@ namespace HostelManager.Controllers;
 
 // Requires the user to be logged in to see Home pages.
 [Authorize]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class HomeController : Controller
 {
     private readonly HostelDbContext _context;
@@ -26,6 +27,12 @@ public class HomeController : Controller
 
     public IActionResult Index()
     {
+        // Students land on their own My Dashboard instead of the Owner home.
+        if (User.IsInRole("Student"))
+        {
+            return RedirectToAction("MyDashboard", "Dashboard");
+        }
+
         string userId = GetUserId();
 
         // Look up the owner's DisplayName from OwnerProfiles.
