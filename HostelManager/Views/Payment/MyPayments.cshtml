@@ -1,0 +1,72 @@
+@model List<HostelManager.Models.Payment>
+@{
+    ViewData["Title"] = "My Payments";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>My Payment History</h2>
+    <a asp-action="Pay" class="btn btn-primary">Pay Fee</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        You have not submitted any payment requests yet.
+    </div>
+}
+else
+{
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Requested On</th>
+                <th>Months</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Due Date Change / Reason</th>
+                <th>Screenshot</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var payment in Model)
+            {
+                <tr>
+                    <td>@payment.RequestedOn.ToString("dd MMM yyyy")</td>
+                    <td>@payment.MonthsPaid</td>
+                    <td>@payment.AmountPaid.ToString("0.00")</td>
+                    <td>
+                        @if (payment.Status == HostelManager.Models.PaymentStatus.Pending)
+                        {
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        }
+                        else if (payment.Status == HostelManager.Models.PaymentStatus.Approved)
+                        {
+                            <span class="badge bg-success">Approved</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Rejected</span>
+                        }
+                    </td>
+                    <td>
+                        @if (payment.Status == HostelManager.Models.PaymentStatus.Approved && payment.DueDateBefore.HasValue && payment.DueDateAfter.HasValue)
+                        {
+                            <span>@payment.DueDateBefore.Value.ToString("dd MMM yyyy") &rarr; @payment.DueDateAfter.Value.ToString("dd MMM yyyy")</span>
+                        }
+                        else if (payment.Status == HostelManager.Models.PaymentStatus.Rejected && !string.IsNullOrEmpty(payment.RejectReason))
+                        {
+                            <span class="text-danger">@payment.RejectReason</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Screenshot" asp-route-id="@payment.Id" target="_blank" class="btn btn-sm btn-outline-secondary">View</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

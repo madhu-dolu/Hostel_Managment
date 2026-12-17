@@ -1,0 +1,87 @@
+@model HostelManager.Models.ViewModels.PaymentCreateViewModel
+@{
+    ViewData["Title"] = "Pay Fee";
+}
+
+<h2 class="mb-3">Pay Hostel Fee (@Model.HostelName)</h2>
+
+@if (Model.HasPendingPayment)
+{
+    <div class="alert alert-warning">
+        <h5>Pending Payment Request Exists</h5>
+        <p class="mb-2">You already have a payment request waiting for your owner's approval. You cannot submit another request until it is approved or rejected.</p>
+        <a asp-action="MyPayments" class="btn btn-outline-dark btn-sm">View My Payments</a>
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-7">
+            <!-- Section 1: Pay now -->
+            <div class="card mb-4">
+                <div class="card-header fw-bold">1. Pay Now Using Your UPI App</div>
+                <div class="card-body">
+                    <p class="mb-1">Send the fee to your hostel owner's UPI ID:</p>
+                    <p class="fs-5"><code>@Model.OwnerUpiId</code></p>
+                    <p class="mb-1">Monthly Fee: <strong>@Model.MonthlyFee.ToString("0.00")</strong> | Current Due Date: <strong>@Model.NextDueDate.ToString("dd MMM yyyy")</strong></p>
+                    <p class="mb-0 fs-5">Total to Pay: <strong id="totalAmountText" class="text-primary">@Model.MonthlyFee.ToString("0.00")</strong></p>
+                </div>
+            </div>
+
+            <!-- Sections 2 & 3: Already paid? Upload screenshot & Pay in advance (one form) -->
+            <div class="card">
+                <div class="card-header fw-bold">2. Already Paid? Upload Screenshot (or Pay in Advance)</div>
+                <div class="card-body">
+                    <form asp-action="Pay" method="post" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="MonthsPaid" class="form-label"></label>
+                            <select asp-for="MonthsPaid" id="monthsSelect" class="form-select">
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    if (m == 1)
+                                    {
+                                        <option value="@m">1 month (regular)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@m">@m months (advance)</option>
+                                    }
+                                }
+                            </select>
+                            <div class="form-text">Choosing more than 1 month pays in advance.</div>
+                            <span asp-validation-for="MonthsPaid" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Screenshot" class="form-label"></label>
+                            <input asp-for="Screenshot" type="file" accept=".jpg,.jpeg,.png" class="form-control" />
+                            <div class="form-text">Allowed: .jpg, .jpeg, .png (max 5 MB).</div>
+                            <span asp-validation-for="Screenshot" class="text-danger"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">Submit Payment Request</button>
+                        <a asp-controller="Dashboard" asp-action="MyDashboard" class="btn btn-secondary ms-2">Back</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var select = document.getElementById("monthsSelect");
+            var totalText = document.getElementById("totalAmountText");
+            if (!select || !totalText) return;
+            var monthlyFee = @Model.MonthlyFee.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            select.addEventListener("change", function () {
+                var months = parseInt(select.value, 10) || 1;
+                totalText.textContent = (monthlyFee * months).toFixed(2);
+            });
+        })();
+    </script>
+}

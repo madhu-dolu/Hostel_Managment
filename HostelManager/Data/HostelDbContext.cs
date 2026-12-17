@@ -22,6 +22,7 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Room> Rooms { get; set; }
     public DbSet<Bed> Beds { get; set; }
     public DbSet<Student> Students { get; set; }
+    public DbSet<Payment> Payments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -110,6 +111,13 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .HasOne<IdentityUser>()
             .WithOne()
             .HasForeignKey<Student>(s => s.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Payment -> Student (Restrict delete so students with payments cannot be deleted, BR15).
+        builder.Entity<Payment>()
+            .HasOne(p => p.Student)
+            .WithMany(s => s.Payments)
+            .HasForeignKey(p => p.StudentId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

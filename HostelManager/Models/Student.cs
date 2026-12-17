@@ -55,4 +55,5 @@ public class Student
     // Navigation properties.
     public Hostel? Hostel { get; set; }
     public Bed? Bed { get; set; }
+    public List<Payment> Payments { get; set; } = new();
 }

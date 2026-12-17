@@ -1,0 +1,95 @@
+@model HostelManager.Models.Payment
+@{
+    ViewData["Title"] = "Review Payment";
+}
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <h2 class="mb-3">Review Payment Request</h2>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Student</dt>
+                    <dd class="col-sm-8">@Model.Student?.Name</dd>
+
+                    <dt class="col-sm-4">Hostel</dt>
+                    <dd class="col-sm-8">@Model.Student?.Hostel?.Name</dd>
+
+                    <dt class="col-sm-4">Room / Bed</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Student?.Bed != null)
+                        {
+                            <span>Room @Model.Student.Bed.Room?.RoomNumber - Bed @Model.Student.Bed.BedNumber</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4">Current Due Date</dt>
+                    <dd class="col-sm-8">@Model.Student?.NextDueDate.ToString("dd MMM yyyy")</dd>
+
+                    <dt class="col-sm-4">Months Paid</dt>
+                    <dd class="col-sm-8">@Model.MonthsPaid</dd>
+
+                    <dt class="col-sm-4">Amount Paid</dt>
+                    <dd class="col-sm-8"><strong>@Model.AmountPaid.ToString("0.00")</strong></dd>
+
+                    <dt class="col-sm-4">Requested On</dt>
+                    <dd class="col-sm-8">@Model.RequestedOn.ToString("dd MMM yyyy")</dd>
+
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Status == HostelManager.Models.PaymentStatus.Pending)
+                        {
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        }
+                        else if (Model.Status == HostelManager.Models.PaymentStatus.Approved)
+                        {
+                            <span class="badge bg-success">Approved</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Rejected</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        @if (Model.Status == HostelManager.Models.PaymentStatus.Pending)
+        {
+            <div class="d-flex gap-2 mb-3">
+                <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-success">Approve Payment</button>
+                </form>
+                <a asp-action="Index" class="btn btn-secondary">Back to Pending List</a>
+            </div>
+
+            <div class="card border-danger">
+                <div class="card-body">
+                    <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                        <div class="mb-2">
+                            <label for="rejectReason" class="form-label">Reject Reason (optional)</label>
+                            <input type="text" id="rejectReason" name="rejectReason" class="form-control" maxlength="300" placeholder="e.g. Amount not received in bank" />
+                        </div>
+                        <button type="submit" class="btn btn-danger">Reject Payment</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-secondary">Back to Pending List</a>
+        }
+    </div>
+
+    <div class="col-md-6">
+        <h4 class="mb-3">Payment Screenshot</h4>
+        <a asp-action="Screenshot" asp-route-id="@Model.Id" target="_blank">
+            <img src="@Url.Action("Screenshot", "Payment", new { id = Model.Id })" alt="Payment Screenshot" class="img-fluid rounded border" style="max-height: 500px;" />
+        </a>
+    </div>
+</div>

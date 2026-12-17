@@ -435,6 +435,14 @@ public class StudentController : Controller
         string? userId = student.UserId;
         string studentName = student.Name;
 
+        // BR15: A student who has payments cannot be deleted. Use "Mark as left".
+        bool hasPayments = _context.Payments.Any(p => p.StudentId == student.Id);
+        if (hasPayments)
+        {
+            TempData["Error"] = "This student has payment history and cannot be deleted. Use 'Mark as left' instead.";
+            return RedirectToAction("Index");
+        }
+
         try
         {
             _context.Students.Remove(student);
