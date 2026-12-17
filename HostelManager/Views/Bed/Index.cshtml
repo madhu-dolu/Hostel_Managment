@@ -1,0 +1,63 @@
+@model List<HostelManager.Models.ViewModels.BedListItemViewModel>
+@{
+    var room = (HostelManager.Models.Room)ViewBag.Room;
+    ViewData["Title"] = $"Beds - Room {room.RoomNumber}";
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Hostel" asp-action="Index">My Hostels</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Room" asp-action="Index" asp-route-hostelId="@room.HostelId">@room.Hostel?.Name</a></li>
+        <li class="breadcrumb-item active">Room @room.RoomNumber - Beds</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Beds in Room @room.RoomNumber (@room.Hostel?.Name)</h2>
+    <form asp-action="Add" method="post">
+        <input type="hidden" name="roomId" value="@room.Id" />
+        <button type="submit" class="btn btn-primary">Add Bed</button>
+    </form>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        This room has no beds yet. Click <strong>Add Bed</strong> to add Bed 1.
+    </div>
+}
+else
+{
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Bed Number</th>
+                <th>Status</th>
+                <th style="width: 140px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var bed in Model)
+            {
+                <tr>
+                    <td>Bed @bed.BedNumber</td>
+                    <td>
+                        @if (bed.IsFilled)
+                        {
+                            <span class="badge bg-warning text-dark">Filled (@bed.StudentName)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Available</span>
+                        }
+                    </td>
+                    <td>
+                        <form asp-action="Delete" asp-route-id="@bed.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

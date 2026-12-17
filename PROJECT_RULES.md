@@ -122,6 +122,11 @@ Reply 'Ready' and wait for Phase 0.
 | BR24 | The student login email must be unique in the whole system, because Identity logins use the email. If an email is already used by any account, show a friendly message and ask the owner to use another email. |
 | BR25 | **Each owner gets their own reminder summary**, listing only that owner's students. An owner never receives information about another owner's students. |
 | BR26 | Whether a payment screenshot may be opened is decided by: the Owner who owns that student's hostel, or the Student who owns that payment. Nobody else. |
+| BR27 | **Optional room photo.** A room may have an optional photo (`ImageFileName`) saved according to Section 12.8–12.10. |
+| BR28 | The Create Room form asks **only** for: Room number, Number of beds, and an optional photo. Never ask for available or filled beds. |
+| BR29 | **Live bed counts.** Total beds, Filled beds, and Available beds on the Room list are calculated with `Count()` (never stored in columns). On the Bed list, each bed shows as **Filled** (with the active student's name) or **Available**. |
+| BR30 | **Filled bed protection.** A filled bed (one that has an active student) cannot be deleted. Show a friendly message instead (for example: "Cannot delete this bed because a student is currently assigned to it."). |
+| BR31 | **Room Details page.** After saving a new room, redirect to the Room Details page (`/Room/Details/{id}`). The Room Details page shows the room photo (if present), Total beds, Filled beds, and Empty beds (all calculated with `Count()`, never stored), and a table of beds with Bed number, status (**Filled** or **Empty**), and student name. Do not add an 'Add student' button in Phase 3 (that comes in Phase 4). |
 
 ## 7. Database design
 
@@ -155,6 +160,7 @@ Navigation: `List<Room> Rooms`, `List<Student> Students`.
 | Id | int | Primary key |
 | RoomNumber | string(20) | Required. Unique inside one hostel (unique index on HostelId + RoomNumber) |
 | HostelId | int | Foreign key to Hostel, required |
+| ImageFileName | string(300)? | Optional saved file name of the room photo |
 
 Navigation: `Hostel Hostel`, `List<Bed> Beds`.
 
@@ -333,7 +339,7 @@ When the owner approves a payment, `NextDueDate` moves forward, `daysLeft` becom
 
 **Important to understand:** the background service only runs while the website is running. For real use the site must be hosted on a server that stays on.
 
-## 12. Screenshot upload rules
+## 12. Upload rules (screenshots and room photos)
 
 | # | Rule |
 |---|------|
@@ -344,6 +350,9 @@ When the owner approves a payment, `NextDueDate` moves forward, `daysLeft` becom
 | 12.5 | Store only the new file name in `Payment.ScreenshotPath`. Never store the image inside the database. |
 | 12.6 | Show the image through a controller action `PaymentController.Screenshot(id)` that returns the file. This action follows BR26: the Owner of that student's hostel, or the Student who owns that payment. Everyone else gets 404. |
 | 12.7 | Add `PrivateUploads/` to `.gitignore`. |
+| 12.8 | **Room photos are optional.** Allowed file types are `.jpg`, `.jpeg`, `.png`, max size 5 MB (same validation as 12.1 and 12.2). |
+| 12.9 | Save room photos in `wwwroot/uploads/rooms` using a `Guid.NewGuid()` + extension file name. Store only the new file name in `Room.ImageFileName` (never store the image inside the database). |
+| 12.10 | When a room is deleted (or its photo is replaced), delete the old photo file from `wwwroot/uploads/rooms` if it exists. |
 
 ## 13. Folder structure (at the end of the project)
 
@@ -428,20 +437,23 @@ Build the OwnerProfileController (Owner only): the owner can view and edit their
 - **Isolation test:** log in as Owner A, note the URL of A's hostel (for example `/Hostel/Edit/3`). Log in as Owner B and open that same URL. It must show Not Found (404).
 - Owner A's Hostel list never shows Owner B's hostels.
 
-### Phase 3: Rooms and Beds
+### Phase 3: Rooms and Beds (including Change Request)
 
 ```
-PHASE 3. Read PROJECT_RULES.md. Do only Phase 3.
-Add Room and Bed models, DbSets, relationships, unique indexes and DeleteBehavior.Restrict exactly as in Section 7, then a new migration. Build RoomController: list rooms of one of MY hostels, create a room with a 'NumberOfBeds' field that automatically creates Bed 1 to Bed N, edit room number, delete room (BR6). Build BedController: list beds of a room, add one bed (next number), delete a bed (BR6). Add links Hostel > Rooms > Beds. Follow BR20, BR21 and BR22 on every action: the hostel, room or bed must belong to the logged-in owner (check through Hostel.OwnerId), else NotFound(). Explain foreign keys, navigation properties, Include(), ThenInclude() and one-to-many in simple words with a picture.
+PHASE 3. Read PROJECT_RULES.md (including BR27 to BR31 and Section 12.8 to 12.10). Do only Phase 3.
+Add Room (with optional ImageFileName) and Bed models, DbSets, relationships, unique indexes and DeleteBehavior.Restrict as in Section 7, then run a migration. Build RoomController: list rooms of one of MY hostels showing Total beds, Filled beds, and Available beds calculated with Count() (BR29, never stored), plus the room photo if present; create a room asking ONLY for Room number, optional Room photo, and Number of beds (BR28, auto-creates Bed 1 to Bed N), and after saving redirect to Room Details (BR31); build Room Details showing the photo, Total beds, Filled beds, Empty beds (all calculated with Count(), never stored), and a table of beds with Bed number, status (Filled or Empty), and student name (do NOT add an 'Add student' button yet—that comes in Phase 4); edit room number and optional photo; delete room (BR6, and remove photo file per 12.10). Build BedController: list beds of a room showing each bed as Filled (with student name) or Available (BR29), add one bed (next number), delete a bed (refuse if filled per BR30, and follow BR6). Add links Hostel > Rooms > Details / Beds. Follow BR20, BR21 and BR22 on every action: the hostel, room or bed must belong to the logged-in owner (check through Hostel.OwnerId), else NotFound(). Explain foreign keys, navigation properties, Include(), ThenInclude() and one-to-many in simple words with a picture.
 ```
 
 **Test checklist:**
 
-- Room 101 with 1 bed and room 102 with 6 beds can both be created.
-- Room 102 shows Bed 1 to Bed 6.
+- Room 101 with 1 bed (and an optional photo) and room 102 with 6 beds (no photo) can both be created; the Create form asks only for Room number, optional Room photo, and Number of beds.
+- After saving a new room, the browser redirects to `/Room/Details/{id}`.
+- Room Details shows the room photo (when present), Total beds, Filled beds, and Empty beds (all calculated with `Count()`), and a table of beds with Bed number, status (Filled or Empty), and student name (with no 'Add student' button).
+- Room list shows Total beds, Filled beds, and Available beds calculated with `Count()` (and displays the photo thumbnail when present) plus a Details link.
+- Room 102 shows Bed 1 to Bed 6, each marked Filled (with student name) or Available/Empty.
 - The same room number twice in one hostel is refused. The same room number in another hostel is allowed.
-- A hostel with rooms cannot be deleted and shows a friendly message.
-- **Isolation test:** Owner B cannot open, edit or delete Owner A's room or bed by typing its URL (404). Owner B cannot create a room by tampering the HostelId to Owner A's hostel.
+- A hostel with rooms cannot be deleted, a room with beds cannot be deleted, and a filled bed cannot be deleted (BR6, BR30)—all show friendly messages.
+- **Isolation test:** Owner B cannot open (including `/Room/Details/{id}`), edit or delete Owner A's room or bed by typing its URL (404). Owner B cannot create a room by tampering the HostelId to Owner A's hostel.
 
 ### Phase 4: Students (owner side)
 

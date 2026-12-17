@@ -1,0 +1,66 @@
+@model List<HostelManager.Models.ViewModels.RoomListViewModel>
+@{
+    var hostel = (HostelManager.Models.Hostel)ViewBag.Hostel;
+    ViewData["Title"] = $"Rooms - {hostel.Name}";
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Hostel" asp-action="Index">My Hostels</a></li>
+        <li class="breadcrumb-item active">@hostel.Name - Rooms</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Rooms in @hostel.Name</h2>
+    <a asp-action="Create" asp-route-hostelId="@hostel.Id" class="btn btn-primary">Add Room</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        This hostel has no rooms yet. Click <strong>Add Room</strong> to create one.
+    </div>
+}
+else
+{
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Photo</th>
+                <th>Room Number</th>
+                <th>Total Beds</th>
+                <th>Filled Beds</th>
+                <th>Available Beds</th>
+                <th style="width: 300px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var room in Model)
+            {
+                <tr>
+                    <td style="width: 90px;">
+                        @if (!string.IsNullOrEmpty(room.ImageFileName))
+                        {
+                            <img src="~/uploads/rooms/@room.ImageFileName" alt="Room @room.RoomNumber" style="width: 70px; height: 50px; object-fit: cover;" class="rounded border" />
+                        }
+                        else
+                        {
+                            <span class="text-muted small">No photo</span>
+                        }
+                    </td>
+                    <td>@room.RoomNumber</td>
+                    <td>@room.TotalBeds</td>
+                    <td>@room.FilledBeds</td>
+                    <td>@room.AvailableBeds</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@room.Id" class="btn btn-sm btn-outline-info">Details</a>
+                        <a asp-controller="Bed" asp-action="Index" asp-route-roomId="@room.Id" class="btn btn-sm btn-outline-success ms-1">Beds</a>
+                        <a asp-action="Edit" asp-route-id="@room.Id" class="btn btn-sm btn-outline-primary ms-1">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@room.Id" class="btn btn-sm btn-outline-danger ms-1">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

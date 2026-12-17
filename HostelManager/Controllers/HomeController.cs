@@ -1,13 +1,38 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using HostelManager.Data;
 using HostelManager.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HostelManager.Controllers;
 
+// Requires the user to be logged in to see Home pages.
+[Authorize]
 public class HomeController : Controller
 {
+    private readonly HostelDbContext _context;
+
+    public HomeController(HostelDbContext context)
+    {
+        _context = context;
+    }
+
+    // Reads the logged-in user's Id from the login cookie (Rule 4.14).
+    private string GetUserId()
+    {
+        return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+    }
+
     public IActionResult Index()
     {
+        string userId = GetUserId();
+
+        // Look up the owner's DisplayName from OwnerProfiles.
+        OwnerProfile? profile = _context.OwnerProfiles
+            .FirstOrDefault(o => o.UserId == userId);
+
+        ViewBag.DisplayName = profile != null ? profile.DisplayName : User.Identity?.Name;
         return View();
     }
 

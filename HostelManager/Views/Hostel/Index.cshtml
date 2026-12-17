@@ -1,0 +1,44 @@
+@model List<HostelManager.Models.Hostel>
+@{
+    ViewData["Title"] = "My Hostels";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>My Hostels</h2>
+    <a asp-action="Create" class="btn btn-primary">Create hostel</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="alert alert-info">
+        You have no hostels yet. Click <strong>Create hostel</strong> to add your first one.
+    </div>
+}
+else
+{
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Name</th>
+                <th>Address</th>
+                <th>Warden Name</th>
+                <th style="width: 240px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var hostel in Model)
+            {
+                <tr>
+                    <td>@hostel.Name</td>
+                    <td>@hostel.Address</td>
+                    <td>@hostel.WardenName</td>
+                    <td>
+                        <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@hostel.Id" class="btn btn-sm btn-outline-success">Rooms</a>
+                        <a asp-action="Edit" asp-route-id="@hostel.Id" class="btn btn-sm btn-outline-primary ms-1">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@hostel.Id" class="btn btn-sm btn-outline-danger ms-1">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
