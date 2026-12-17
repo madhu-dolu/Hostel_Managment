@@ -1,4 +1,5 @@
 using HostelManager.Data;
+using HostelManager.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Register MVC controllers and Razor views.
 builder.Services.AddControllersWithViews();
+
+// Register email sender, reminder runner, and the hourly background reminder service.
+builder.Services.AddScoped<EmailSender>();
+builder.Services.AddScoped<ReminderRunner>();
+builder.Services.AddHostedService<ReminderService>();
 
 // Connect HostelDbContext to SQL Server LocalDB using the connection string in appsettings.json.
 builder.Services.AddDbContext<HostelDbContext>(options =>
