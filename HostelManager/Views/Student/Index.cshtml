@@ -3,66 +3,101 @@
     ViewData["Title"] = "Students";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>My Students</h2>
-    <a asp-action="Create" class="btn btn-primary">Add Student</a>
-</div>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Students",
+    Subtitle = "Manage students across your hostels",
+    ButtonText = "Add student",
+    ButtonController = "Student",
+    ButtonAction = "Create"
+}' />
 
 @if (Model.Count == 0)
 {
-    <div class="alert alert-info">
-        You have no students yet. Make sure you have created a hostel, room, and beds first, then click <strong>Add Student</strong>.
-    </div>
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-people",
+        Message = "You have no students yet. Add your first student to assign a bed.",
+        ButtonText = "Add student",
+        ButtonController = "Student",
+        ButtonAction = "Create"
+    }' />
 }
 else
 {
-    <table class="table table-striped table-bordered align-middle">
-        <thead class="table-light">
-            <tr>
-                <th>Name</th>
-                <th>Hostel</th>
-                <th>Room / Bed</th>
-                <th>Monthly Fee</th>
-                <th>Next Due Date</th>
-                <th>Status</th>
-                <th style="width: 240px;">Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var student in Model)
-            {
-                <tr>
-                    <td>@student.Name</td>
-                    <td>@student.Hostel?.Name</td>
-                    <td>
-                        @if (student.Bed != null)
-                        {
-                            <span>Room @student.Bed.Room?.RoomNumber - Bed @student.Bed.BedNumber</span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">No bed</span>
-                        }
-                    </td>
-                    <td>@student.MonthlyFee.ToString("0.00")</td>
-                    <td>@student.NextDueDate.ToString("dd MMM yyyy")</td>
-                    <td>
-                        @if (student.IsActive)
-                        {
-                            <span class="badge bg-success">Active</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Left</span>
-                        }
-                    </td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@student.Id" class="btn btn-sm btn-outline-info">Details</a>
-                        <a asp-action="Edit" asp-route-id="@student.Id" class="btn btn-sm btn-outline-primary ms-1">Edit</a>
-                        <a asp-action="Delete" asp-route-id="@student.Id" class="btn btn-sm btn-outline-danger ms-1">Delete</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="card d-none d-md-block">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Hostel / Room / Bed</th>
+                        <th>Next due</th>
+                        <th>Monthly fee</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var student in Model)
+                {
+                    string statusText = student.IsActive ? "Active" : "Left";
+                    <tr>
+                        <td class="fw-semibold text-break">@student.Name</td>
+                        <td class="text-break">
+                            @student.Hostel?.Name
+                            @if (student.Bed != null)
+                            {
+                                <span>— Room @student.Bed.Room?.RoomNumber, Bed @student.Bed.BedNumber</span>
+                            }
+                        </td>
+                        <td>@HostelManager.Services.UiFormat.Date(student.NextDueDate)</td>
+                        <td>@HostelManager.Services.UiFormat.Money(student.MonthlyFee)</td>
+                        <td><partial name="_StatusBadge" model="@statusText" /></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@student.Id">View</a>
+                            <a class="btn btn-outline-secondary btn-sm ms-1" asp-action="Edit" asp-route-id="@student.Id">Edit</a>
+                            <button type="button" class="btn btn-outline-danger btn-sm ms-1"
+                                    data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                    data-delete-url="@Url.Action("Delete", "Student", new { id = student.Id })"
+                                    data-delete-name="@student.Name">
+                                <i class="bi bi-trash" aria-hidden="true"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-md-none">
+    @foreach (var student in Model)
+    {
+        string statusText = student.IsActive ? "Active" : "Left";
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <h2 class="h5 mb-1 text-break">@student.Name</h2>
+                        <div class="text-muted text-break">
+                            @student.Hostel?.Name
+                            @if (student.Bed != null)
+                            {
+                                <span>, Room @student.Bed.Room?.RoomNumber, Bed @student.Bed.BedNumber</span>
+                            }
+                        </div>
+                    </div>
+                    <partial name="_StatusBadge" model="@statusText" />
+                </div>
+                <div class="mt-2 d-flex justify-content-between">
+                    <span>Next due: <strong>@HostelManager.Services.UiFormat.Date(student.NextDueDate)</strong></span>
+                    <strong>@HostelManager.Services.UiFormat.Money(student.MonthlyFee)</strong>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                    <a class="btn btn-outline-secondary flex-grow-1" asp-action="Details" asp-route-id="@student.Id">View</a>
+                    <a class="btn btn-outline-secondary flex-grow-1" asp-action="Edit" asp-route-id="@student.Id">Edit</a>
+                </div>
+            </div>
+        </div>
+    }
+    </div>
 }

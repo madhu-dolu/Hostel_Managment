@@ -1,0 +1,10 @@
+@model HostelManager.Models.ViewModels.StatCardModel
+<div class="card stat-card h-100">
+    <div class="card-body d-flex align-items-center gap-3">
+        <div class="stat-icon"><i class="bi @Model.Icon" aria-hidden="true"></i></div>
+        <div>
+            <div class="stat-value">@Model.Value</div>
+            <div class="stat-label">@Model.Label</div>
+        </div>
+    </div>
+</div>

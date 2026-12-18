@@ -1,54 +1,114 @@
 @model List<HostelManager.Models.Payment>
 @{
-    ViewData["Title"] = "Pending Payment Requests";
+    ViewData["Title"] = "Payment Requests";
 }
 
-<h2 class="mb-3">Pending Payment Requests</h2>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Payment requests",
+    Subtitle = "Check your mobile UPI app, then approve or reject"
+}' />
 
 @if (Model.Count == 0)
 {
-    <div class="alert alert-info">
-        There are no pending payment requests right now.
-    </div>
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-check-circle",
+        Message = "No payment requests waiting."
+    }' />
 }
 else
 {
-    <table class="table table-striped table-bordered align-middle">
-        <thead class="table-light">
-            <tr>
-                <th>Student</th>
-                <th>Hostel</th>
-                <th>Room / Bed</th>
-                <th>Requested On</th>
-                <th>Months</th>
-                <th>Amount</th>
-                <th style="width: 120px;">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var payment in Model)
-            {
-                <tr>
-                    <td>@payment.Student?.Name</td>
-                    <td>@payment.Student?.Hostel?.Name</td>
-                    <td>
-                        @if (payment.Student?.Bed != null)
-                        {
-                            <span>Room @payment.Student.Bed.Room?.RoomNumber - Bed @payment.Student.Bed.BedNumber</span>
-                        }
-                        else
-                        {
-                            <span class="text-muted">-</span>
-                        }
-                    </td>
-                    <td>@payment.RequestedOn.ToString("dd MMM yyyy")</td>
-                    <td>@payment.MonthsPaid</td>
-                    <td>@payment.AmountPaid.ToString("0.00")</td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@payment.Id" class="btn btn-sm btn-primary">Review</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="row g-3">
+        @foreach (var payment in Model)
+        {
+            <div class="col-12 col-lg-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex gap-3 align-items-start mb-3">
+                            <img src="@Url.Action("Screenshot", "Payment", new { id = payment.Id })"
+                                 alt="Screenshot from @payment.Student?.Name"
+                                 class="payment-thumb"
+                                 loading="lazy" />
+                            <div class="flex-grow-1 min-width-0">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <h2 class="h5 mb-1 text-break">@payment.Student?.Name</h2>
+                                    <partial name="_StatusBadge" model="@payment.Status.ToString()" />
+                                </div>
+                                <div class="text-muted small text-break">
+                                    @payment.Student?.Hostel?.Name
+                                    @if (payment.Student?.Bed != null)
+                                    {
+                                        <span>, Room @payment.Student.Bed.Room?.RoomNumber, Bed @payment.Student.Bed.BedNumber</span>
+                                    }
+                                </div>
+                                <div class="fw-semibold mt-1">
+                                    @payment.MonthsPaid month(s), @HostelManager.Services.UiFormat.Money(payment.AmountPaid)
+                                </div>
+                                <div class="text-muted small">Sent @HostelManager.Services.UiFormat.Date(payment.RequestedOn)</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <form asp-action="Approve" asp-route-id="@payment.Id" method="post" data-disable-on-submit>
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-check-lg" aria-hidden="true"></i> Approve
+                                </button>
+                            </form>
+
+                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#rejectPaymentModal"
+                                    data-reject-url="@Url.Action("Reject", "Payment", new { id = payment.Id })"
+                                    data-student-name="@payment.Student?.Name">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i> Reject
+                            </button>
+
+                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#screenshotModal"
+                                    data-image-url="@Url.Action("Screenshot", "Payment", new { id = payment.Id })">
+                                <i class="bi bi-image" aria-hidden="true"></i> View image
+                            </button>
+
+                            <a asp-action="Details" asp-route-id="@payment.Id" class="btn btn-outline-secondary btn-sm ms-auto">Details</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
 }
+
+<div class="modal fade" id="rejectPaymentModal" tabindex="-1" aria-labelledby="rejectPaymentTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="rejectPaymentForm" method="post" data-disable-on-submit>
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="rejectPaymentTitle">Reject payment request?</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Reject payment from <strong id="rejectPaymentStudent"></strong>. The due date will not change.</p>
+                    <label for="rejectReasonInput" class="form-label">Reason (optional)</label>
+                    <input type="text" id="rejectReasonInput" name="rejectReason" class="form-control" maxlength="300" placeholder="e.g. Amount not received" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Reject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="screenshotModal" tabindex="-1" aria-labelledby="screenshotModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="screenshotModalLabel">Payment Screenshot</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="screenshotModalImg" src="" alt="Payment screenshot" class="img-fluid rounded" />
+            </div>
+        </div>
+    </div>
+</div>

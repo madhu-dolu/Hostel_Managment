@@ -1,72 +1,75 @@
 @model List<HostelManager.Models.Payment>
 @{
-    ViewData["Title"] = "My Payments";
+    ViewData["Title"] = "Payment History";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>My Payment History</h2>
-    <a asp-action="Pay" class="btn btn-primary">Pay Fee</a>
-</div>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Payment history",
+    Subtitle = "All payment requests you have sent",
+    ButtonText = "Pay now",
+    ButtonController = "Payment",
+    ButtonAction = "Pay"
+}' />
 
 @if (Model.Count == 0)
 {
-    <div class="alert alert-info">
-        You have not submitted any payment requests yet.
-    </div>
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-clock-history",
+        Message = "No payments yet.",
+        ButtonText = "Pay now",
+        ButtonController = "Payment",
+        ButtonAction = "Pay"
+    }' />
 }
 else
 {
-    <table class="table table-striped table-bordered align-middle">
-        <thead class="table-light">
-            <tr>
-                <th>Requested On</th>
-                <th>Months</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Due Date Change / Reason</th>
-                <th>Screenshot</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var payment in Model)
-            {
-                <tr>
-                    <td>@payment.RequestedOn.ToString("dd MMM yyyy")</td>
-                    <td>@payment.MonthsPaid</td>
-                    <td>@payment.AmountPaid.ToString("0.00")</td>
-                    <td>
-                        @if (payment.Status == HostelManager.Models.PaymentStatus.Pending)
-                        {
-                            <span class="badge bg-warning text-dark">Pending</span>
-                        }
-                        else if (payment.Status == HostelManager.Models.PaymentStatus.Approved)
-                        {
-                            <span class="badge bg-success">Approved</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger">Rejected</span>
-                        }
-                    </td>
-                    <td>
+    <div class="row g-3">
+        @foreach (var payment in Model)
+        {
+            <div class="col-12 col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <div class="fw-bold fs-5">@HostelManager.Services.UiFormat.Money(payment.AmountPaid)</div>
+                                <div class="text-muted small">@payment.MonthsPaid month(s) • Sent @HostelManager.Services.UiFormat.Date(payment.RequestedOn)</div>
+                            </div>
+                            <partial name="_StatusBadge" model="@payment.Status.ToString()" />
+                        </div>
+
                         @if (payment.Status == HostelManager.Models.PaymentStatus.Approved && payment.DueDateBefore.HasValue && payment.DueDateAfter.HasValue)
                         {
-                            <span>@payment.DueDateBefore.Value.ToString("dd MMM yyyy") &rarr; @payment.DueDateAfter.Value.ToString("dd MMM yyyy")</span>
+                            <div class="small text-muted mb-2">
+                                Due date: @HostelManager.Services.UiFormat.Date(payment.DueDateBefore.Value) &rarr; @HostelManager.Services.UiFormat.Date(payment.DueDateAfter.Value)
+                            </div>
                         }
                         else if (payment.Status == HostelManager.Models.PaymentStatus.Rejected && !string.IsNullOrEmpty(payment.RejectReason))
                         {
-                            <span class="text-danger">@payment.RejectReason</span>
+                            <div class="small text-muted text-break mb-2">Reason: @payment.RejectReason</div>
                         }
-                        else
-                        {
-                            <span class="text-muted">-</span>
-                        }
-                    </td>
-                    <td>
-                        <a asp-action="Screenshot" asp-route-id="@payment.Id" target="_blank" class="btn btn-sm btn-outline-secondary">View</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+
+                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2"
+                                data-bs-toggle="modal" data-bs-target="#screenshotModal"
+                                data-image-url="@Url.Action("Screenshot", "Payment", new { id = payment.Id })">
+                            <i class="bi bi-image" aria-hidden="true"></i> View image
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
 }
+
+<div class="modal fade" id="screenshotModal" tabindex="-1" aria-labelledby="screenshotModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="screenshotModalLabel">Payment Screenshot</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="screenshotModalImg" src="" alt="Payment screenshot" class="img-fluid rounded" />
+            </div>
+        </div>
+    </div>
+</div>

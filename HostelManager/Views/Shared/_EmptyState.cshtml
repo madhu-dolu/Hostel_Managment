@@ -1,0 +1,11 @@
+@model HostelManager.Models.ViewModels.EmptyStateModel
+<div class="card">
+    <div class="card-body empty-state">
+        <i class="bi @Model.Icon" aria-hidden="true"></i>
+        <p>@Model.Message</p>
+        @if (!string.IsNullOrEmpty(Model.ButtonText))
+        {
+            <a class="btn btn-primary" asp-controller="@Model.ButtonController" asp-action="@Model.ButtonAction">@Model.ButtonText</a>
+        }
+    </div>
+</div>

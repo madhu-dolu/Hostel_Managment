@@ -1,102 +1,77 @@
 @model HostelManager.Models.ViewModels.RoomDetailsViewModel
 @{
-    ViewData["Title"] = $"Room {Model.RoomNumber} Details";
+    ViewData["Title"] = $"Room {Model.RoomNumber}";
 }
 
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-controller="Hostel" asp-action="Index">My Hostels</a></li>
-        <li class="breadcrumb-item"><a asp-controller="Room" asp-action="Index" asp-route-hostelId="@Model.HostelId">@Model.HostelName - Rooms</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Hostel" asp-action="Index">My hostels</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Room" asp-action="Index" asp-route-hostelId="@Model.HostelId">@Model.HostelName</a></li>
         <li class="breadcrumb-item active">Room @Model.RoomNumber</li>
     </ol>
 </nav>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Room @Model.RoomNumber (@Model.HostelName)</h2>
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
     <div>
-        <a asp-controller="Bed" asp-action="Index" asp-route-roomId="@Model.Id" class="btn btn-outline-success">Manage Beds</a>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary ms-1">Edit Room</a>
-        <a asp-action="Index" asp-route-hostelId="@Model.HostelId" class="btn btn-secondary ms-1">Back to Rooms</a>
+        <h1 class="mb-1">Room @Model.RoomNumber</h1>
+        <p class="text-muted mb-0">@Model.HostelName</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Bed" asp-action="Index" asp-route-roomId="@Model.Id" class="btn btn-outline-secondary btn-sm">Manage beds</a>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">Edit room</a>
+        <a asp-action="Index" asp-route-hostelId="@Model.HostelId" class="btn btn-outline-secondary btn-sm">Back to rooms</a>
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-4 mb-3 mb-md-0">
-        @if (!string.IsNullOrEmpty(Model.ImageFileName))
-        {
-            <img src="~/uploads/rooms/@Model.ImageFileName" alt="Room @Model.RoomNumber" class="img-fluid rounded border" style="max-height: 220px; width: 100%; object-fit: cover;" />
-        }
-        else
-        {
-            <div class="border rounded bg-light d-flex align-items-center justify-content-center text-muted" style="height: 180px;">
-                No room photo uploaded
-            </div>
-        }
-    </div>
-    <div class="col-md-8">
-        <div class="row g-3">
-            <div class="col-sm-4">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <div class="text-muted small">Total Beds</div>
-                        <div class="fs-3 fw-bold">@Model.TotalBeds</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-sm-4">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <div class="text-muted small">Filled Beds</div>
-                        <div class="fs-3 fw-bold text-warning">@Model.FilledBeds</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-sm-4">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <div class="text-muted small">Empty Beds</div>
-                        <div class="fs-3 fw-bold text-success">@Model.EmptyBeds</div>
-                    </div>
-                </div>
-            </div>
+<div class="card mb-4">
+    @if (!string.IsNullOrEmpty(Model.ImageFileName))
+    {
+        <img src="~/uploads/rooms/@Model.ImageFileName" alt="Photo of room @Model.RoomNumber" class="room-photo img-fluid" loading="lazy" />
+    }
+    else
+    {
+        <div class="room-photo room-photo--placeholder">
+            <i class="bi bi-image" aria-hidden="true"></i>
+            <span>No photo</span>
+        </div>
+    }
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            <span class="status-badge status-badge--neutral">Total @Model.TotalBeds</span>
+            <span class="status-badge status-badge--info">Filled @Model.FilledBeds</span>
+            <span class="status-badge status-badge--success">Empty @Model.EmptyBeds</span>
         </div>
     </div>
 </div>
 
-<h4 class="mb-3">Beds in Room @Model.RoomNumber</h4>
+<h2 class="mb-3">Beds</h2>
 
 @if (Model.Beds.Count == 0)
 {
-    <div class="alert alert-info">This room has no beds yet.</div>
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-grid-3x3-gap",
+        Message = "This room has no beds yet."
+    }' />
 }
 else
 {
-    <table class="table table-striped table-bordered align-middle">
-        <thead class="table-light">
-            <tr>
-                <th>Bed Number</th>
-                <th>Status</th>
-                <th>Student Name</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var bed in Model.Beds)
-            {
-                <tr>
-                    <td>Bed @bed.BedNumber</td>
-                    <td>
-                        @if (bed.IsFilled)
-                        {
-                            <span class="badge bg-warning text-dark">Filled</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-success">Empty</span>
-                        }
-                    </td>
-                    <td>@(string.IsNullOrEmpty(bed.StudentName) ? "-" : bed.StudentName)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="row g-3">
+        @foreach (var bed in Model.Beds)
+        {
+            <div class="col-6 col-md-3 col-xl-2">
+                <div class="bed-tile @(bed.IsFilled ? "bed-tile--filled" : "bed-tile--empty")">
+                    <div class="bed-number">Bed @bed.BedNumber</div>
+                    @if (bed.IsFilled)
+                    {
+                        <partial name="_StatusBadge" model='"Filled"' />
+                        <div class="small fw-semibold text-break">@bed.StudentName</div>
+                    }
+                    else
+                    {
+                        <partial name="_StatusBadge" model='"Empty"' />
+                    }
+                </div>
+            </div>
+        }
+    </div>
 }

@@ -4,70 +4,73 @@
     var freeBeds = ViewBag.FreeBeds as List<SelectListItem> ?? new List<SelectListItem>();
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <h2 class="mb-3">Add Student</h2>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Add student", Subtitle = "Assign a free bed and create the student login" }' />
 
-        @if (freeBeds.Count == 0)
-        {
-            <div class="alert alert-warning">
-                There are no free beds in your hostels right now. Please add a room or bed first.
-            </div>
-        }
+@if (freeBeds.Count == 0)
+{
+    <div class="alert alert-warning">
+        There are no free beds in your hostels right now. Please add a room or bed first.
+    </div>
+}
 
-        <form asp-action="Create" method="post">
+<div class="card form-card">
+    <div class="card-body">
+        <form asp-action="Create" method="post" data-disable-on-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            <div class="mb-3">
-                <label asp-for="BedId" class="form-label"></label>
-                <select asp-for="BedId" asp-items="freeBeds" class="form-select">
-                    <option value="">-- Select a free bed --</option>
-                </select>
-                <span asp-validation-for="BedId" class="text-danger"></span>
-            </div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="BedId" class="form-label"></label>
+                    <select asp-for="BedId" asp-items="freeBeds" class="form-select">
+                        <option value="">-- Select a free bed --</option>
+                    </select>
+                    <span asp-validation-for="BedId" class="text-danger"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="Phone" class="form-label"></label>
-                <input asp-for="Phone" class="form-control" />
-                <span asp-validation-for="Phone" class="text-danger"></span>
-            </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Phone" class="form-label"></label>
+                    <input asp-for="Phone" type="tel" class="form-control" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="Email" class="form-label"></label>
-                <input asp-for="Email" class="form-control" placeholder="student@example.com" />
-                <div class="form-text">Used by the student to log in. Must be unique.</div>
-                <span asp-validation-for="Email" class="text-danger"></span>
-            </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="student@example.com" />
+                    <div class="form-text">Used by the student to log in. Must be unique.</div>
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="TemporaryPassword" class="form-label"></label>
-                <input asp-for="TemporaryPassword" class="form-control" />
-                <div class="form-text">Share this password with the student so they can log in.</div>
-                <span asp-validation-for="TemporaryPassword" class="text-danger"></span>
-            </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="TemporaryPassword" class="form-label"></label>
+                    <input asp-for="TemporaryPassword" class="form-control" />
+                    <div class="form-text">Share this password with the student so they can log in.</div>
+                    <span asp-validation-for="TemporaryPassword" class="text-danger"></span>
+                </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
+                <div class="col-12 col-md-6">
                     <label asp-for="JoinDate" class="form-label"></label>
                     <input asp-for="JoinDate" type="date" class="form-control" />
-                    <div class="form-text">Next due date will be set 1 month after Join Date.</div>
+                    <div class="form-text">Next due date is set 1 month after Join Date.</div>
                     <span asp-validation-for="JoinDate" class="text-danger"></span>
                 </div>
-                <div class="col-md-6 mb-3">
+
+                <div class="col-12 col-md-6">
                     <label asp-for="MonthlyFee" class="form-label"></label>
-                    <input asp-for="MonthlyFee" class="form-control" />
+                    <input asp-for="MonthlyFee" type="number" step="0.01" class="form-control" />
                     <span asp-validation-for="MonthlyFee" class="text-danger"></span>
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" disabled="@(freeBeds.Count == 0)">Save Student</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+            <div class="form-actions-sticky">
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" disabled="@(freeBeds.Count == 0)">Save</button>
+            </div>
         </form>
     </div>
 </div>

@@ -1,0 +1,29 @@
+@model string
+@{
+    var text = Model ?? "";
+    string css;
+    string icon;
+    switch (text)
+    {
+        case "Approved":
+        case "Empty":
+        case "Available":
+        case "Paid up":
+        case "All paid up":
+        case "Active":
+            css = "success"; icon = "bi-check-circle"; break;
+        case "Pending":
+        case "Due tomorrow":
+        case "Due today":
+            css = "warning"; icon = "bi-clock"; break;
+        case "Rejected":
+            css = "danger"; icon = "bi-x-circle"; break;
+        case "Filled":
+            css = "info"; icon = "bi-person-fill"; break;
+        default:
+            if (text.StartsWith("Overdue")) { css = "danger"; icon = "bi-exclamation-circle"; }
+            else { css = "neutral"; icon = "bi-dash-circle"; }
+            break;
+    }
+}
+<span class="status-badge status-badge--@css"><i class="bi @icon" aria-hidden="true"></i> @text</span>

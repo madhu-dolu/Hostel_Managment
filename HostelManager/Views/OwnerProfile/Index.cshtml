@@ -3,23 +3,31 @@
     ViewData["Title"] = "My Profile";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2>My Owner Profile</h2>
-            <a asp-action="Edit" class="btn btn-primary">Edit Profile</a>
-        </div>
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">My Profile</h1>
+        <p class="text-muted mb-0">Your display name and UPI ID shown to your students.</p>
+    </div>
+    <a asp-action="Edit" class="btn btn-primary">
+        <i class="bi bi-pencil" aria-hidden="true"></i> Edit profile
+    </a>
+</div>
 
-        <div class="card">
-            <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">Display Name</dt>
-                    <dd class="col-sm-8">@Model.DisplayName</dd>
+<div class="card form-card">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4 text-muted">Display Name</dt>
+            <dd class="col-sm-8 fw-semibold">@Model.DisplayName</dd>
 
-                    <dt class="col-sm-4">UPI ID</dt>
-                    <dd class="col-sm-8"><code>@Model.UpiId</code></dd>
-                </dl>
-            </div>
-        </div>
+            <dt class="col-sm-4 text-muted">UPI ID</dt>
+            <dd class="col-sm-8">
+                <div class="upi-box">
+                    <span class="upi-id">@Model.UpiId</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-text="@Model.UpiId">
+                        <i class="bi bi-clipboard" aria-hidden="true"></i> Copy
+                    </button>
+                </div>
+            </dd>
+        </dl>
     </div>
 </div>

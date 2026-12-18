@@ -3,33 +3,35 @@
     ViewData["Title"] = "Create Hostel";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <h2 class="mb-3">Create Hostel</h2>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Create hostel", Subtitle = "Add a new hostel to your account" }' />
 
-        <form asp-action="Create" method="post">
+<div class="card form-card">
+    <div class="card-body">
+        <form asp-action="Create" method="post" data-disable-on-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" placeholder="e.g. Sunshine Hostel" />
-                <span asp-validation-for="Name" class="text-danger"></span>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="e.g. Sunshine Hostel" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Address" class="form-label"></label>
+                    <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="WardenName" class="form-label"></label>
+                    <input asp-for="WardenName" class="form-control" />
+                    <span asp-validation-for="WardenName" class="text-danger"></span>
+                </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Address" class="form-label"></label>
-                <textarea asp-for="Address" class="form-control" rows="2"></textarea>
-                <span asp-validation-for="Address" class="text-danger"></span>
+            <div class="form-actions-sticky">
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save</button>
             </div>
-
-            <div class="mb-3">
-                <label asp-for="WardenName" class="form-label"></label>
-                <input asp-for="WardenName" class="form-control" />
-                <span asp-validation-for="WardenName" class="text-danger"></span>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Create</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
         </form>
     </div>
 </div>

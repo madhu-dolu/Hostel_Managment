@@ -1,28 +1,30 @@
 @{
-    ViewData["Title"] = "Run Reminders Now";
+    ViewData["Title"] = "Reminders";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-7">
-        <h2 class="mb-3">Run Reminders Now</h2>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Reminders",
+    Subtitle = "Test today\x27s payment reminders for your hostels"
+}' />
+
+<div class="card form-card">
+    <div class="card-body">
         <p class="text-muted">
             The background service checks automatically every hour after the configured <code>ReminderTime</code>.
-            You can also click the button below to run today's reminder check right now for <strong>your hostels only</strong>.
+            Click below to run today's reminder check now for <strong>your hostels only</strong>.
         </p>
 
-        <div class="card">
-            <div class="card-body">
-                <ul class="mb-3">
-                    <li>Checks only <strong>active</strong> students due tomorrow, due today, or overdue.</li>
-                    <li>Sends individual reminders to those students and <strong>one summary email</strong> to your email.</li>
-                    <li>If SMTP is not configured in User Secrets, emails are written to the console log.</li>
-                    <li>Uses <code>ReminderLog</code> so pressing this button twice in the same day will not send duplicates.</li>
-                </ul>
+        <ul class="mb-4">
+            <li>Checks only <strong>active</strong> students due tomorrow, due today, or overdue.</li>
+            <li>Sends individual reminders to those students and <strong>one summary email</strong> to your email.</li>
+            <li>If SMTP is not configured in User Secrets, emails are written to the console log.</li>
+            <li>Uses <code>ReminderLog</code> so pressing this button twice today will not send duplicates.</li>
+        </ul>
 
-                <form asp-action="RunNow" method="post">
-                    <button type="submit" class="btn btn-primary">Run Reminders Now</button>
-                </form>
-            </div>
-        </div>
+        <form asp-action="RunNow" method="post" data-disable-on-submit>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-bell" aria-hidden="true"></i> Run reminders now
+            </button>
+        </form>
     </div>
 </div>

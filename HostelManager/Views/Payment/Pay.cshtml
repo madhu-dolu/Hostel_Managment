@@ -3,85 +3,98 @@
     ViewData["Title"] = "Pay Fee";
 }
 
-<h2 class="mb-3">Pay Hostel Fee (@Model.HostelName)</h2>
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Pay hostel fee", Subtitle = $"{Model.HostelName} — Next due {HostelManager.Services.UiFormat.Date(Model.NextDueDate)}" }' />
 
 @if (Model.HasPendingPayment)
 {
-    <div class="alert alert-warning">
-        <h5>Pending Payment Request Exists</h5>
-        <p class="mb-2">You already have a payment request waiting for your owner's approval. You cannot submit another request until it is approved or rejected.</p>
-        <a asp-action="MyPayments" class="btn btn-outline-dark btn-sm">View My Payments</a>
+    <div class="card">
+        <div class="card-body empty-state">
+            <i class="bi bi-clock" aria-hidden="true"></i>
+            <p>Your request is waiting for the owner. You cannot send another request until it is checked.</p>
+            <a asp-action="MyPayments" class="btn btn-primary">View payment history</a>
+        </div>
     </div>
 }
 else
 {
-    <div class="row">
-        <div class="col-md-7">
-            <!-- Section 1: Pay now -->
-            <div class="card mb-4">
-                <div class="card-header fw-bold">1. Pay Now Using Your UPI App</div>
-                <div class="card-body">
-                    <p class="mb-1">Send the fee to your hostel owner's UPI ID:</p>
-                    <p class="fs-5"><code>@Model.OwnerUpiId</code></p>
-                    <p class="mb-1">Monthly Fee: <strong>@Model.MonthlyFee.ToString("0.00")</strong> | Current Due Date: <strong>@Model.NextDueDate.ToString("dd MMM yyyy")</strong></p>
-                    <p class="mb-0 fs-5">Total to Pay: <strong id="totalAmountText" class="text-primary">@Model.MonthlyFee.ToString("0.00")</strong></p>
+    <form asp-action="Pay" method="post" enctype="multipart/form-data" data-disable-on-submit>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="row g-3">
+            <!-- 1. Pay now -->
+            <div class="col-12 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="h4 mb-3">1. Pay now</h2>
+                        <p class="text-muted small mb-2">Send the fee using your UPI app to your hostel owner's UPI ID:</p>
+                        <div class="upi-box mb-3">
+                            <span class="upi-id">@Model.OwnerUpiId</span>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-text="@Model.OwnerUpiId">
+                                <i class="bi bi-clipboard" aria-hidden="true"></i> Copy
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="text-muted">Amount to pay</span>
+                            <strong id="totalAmount" class="fs-4">@HostelManager.Services.UiFormat.Money(Model.MonthlyFee)</strong>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Sections 2 & 3: Already paid? Upload screenshot & Pay in advance (one form) -->
-            <div class="card">
-                <div class="card-header fw-bold">2. Already Paid? Upload Screenshot (or Pay in Advance)</div>
-                <div class="card-body">
-                    <form asp-action="Pay" method="post" enctype="multipart/form-data">
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                        <div class="mb-3">
-                            <label asp-for="MonthsPaid" class="form-label"></label>
-                            <select asp-for="MonthsPaid" id="monthsSelect" class="form-select">
-                                @for (int m = 1; m <= 12; m++)
+            <!-- 2. How many months? -->
+            <div class="col-12 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="h4 mb-3">2. How many months?</h2>
+                        <label asp-for="MonthsPaid" class="form-label"></label>
+                        <select asp-for="MonthsPaid"
+                                class="form-select mb-2"
+                                data-monthly-fee="@Model.MonthlyFee.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-total-target="#totalAmount">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                if (m == 1)
                                 {
-                                    if (m == 1)
-                                    {
-                                        <option value="@m">1 month (regular)</option>
-                                    }
-                                    else
-                                    {
-                                        <option value="@m">@m months (advance)</option>
-                                    }
+                                    <option value="@m">1 month</option>
                                 }
-                            </select>
-                            <div class="form-text">Choosing more than 1 month pays in advance.</div>
-                            <span asp-validation-for="MonthsPaid" class="text-danger"></span>
-                        </div>
+                                else
+                                {
+                                    <option value="@m">@m months (advance)</option>
+                                }
+                            }
+                        </select>
+                        <div class="form-text">Paying more than one month is an advance payment.</div>
+                        <span asp-validation-for="MonthsPaid" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
 
-                        <div class="mb-3">
-                            <label asp-for="Screenshot" class="form-label"></label>
-                            <input asp-for="Screenshot" type="file" accept=".jpg,.jpeg,.png" class="form-control" />
-                            <div class="form-text">Allowed: .jpg, .jpeg, .png (max 5 MB).</div>
+            <!-- 3. Upload screenshot -->
+            <div class="col-12 col-lg-4">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h2 class="h4 mb-3">3. Upload your screenshot</h2>
+                        <div class="upload-dropzone mb-3">
+                            <div class="text-center mb-2 text-muted small">
+                                <i class="bi bi-cloud-arrow-up fs-3 d-block mb-1" aria-hidden="true"></i>
+                                <span>Choose a JPG or PNG screenshot (max 5 MB)</span>
+                            </div>
+                            <label asp-for="Screenshot" class="form-label visually-hidden"></label>
+                            <input asp-for="Screenshot" type="file" accept="image/png,image/jpeg" class="form-control" data-image-preview="#screenshotPreview" />
                             <span asp-validation-for="Screenshot" class="text-danger"></span>
+                            <div class="text-center">
+                                <img id="screenshotPreview" src="" alt="Screenshot preview" class="image-preview d-none mt-3" />
+                            </div>
                         </div>
-
-                        <button type="submit" class="btn btn-primary">Submit Payment Request</button>
-                        <a asp-controller="Dashboard" asp-action="MyDashboard" class="btn btn-secondary ms-2">Back</a>
-                    </form>
+                        <button type="submit" class="btn btn-primary w-100 mt-auto">Send request</button>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </form>
 }
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        (function () {
-            var select = document.getElementById("monthsSelect");
-            var totalText = document.getElementById("totalAmountText");
-            if (!select || !totalText) return;
-            var monthlyFee = @Model.MonthlyFee.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            select.addEventListener("change", function () {
-                var months = parseInt(select.value, 10) || 1;
-                totalText.textContent = (monthlyFee * months).toFixed(2);
-            });
-        })();
-    </script>
 }

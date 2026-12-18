@@ -1,0 +1,16 @@
+@model HostelManager.Models.ViewModels.PageHeaderModel
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">@Model.Title</h1>
+        @if (!string.IsNullOrEmpty(Model.Subtitle))
+        {
+            <p class="text-muted mb-0">@Model.Subtitle</p>
+        }
+    </div>
+    @if (!string.IsNullOrEmpty(Model.ButtonText))
+    {
+        <a class="btn btn-primary" asp-controller="@Model.ButtonController" asp-action="@Model.ButtonAction">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> @Model.ButtonText
+        </a>
+    }
+</div>
