@@ -240,7 +240,7 @@ img { max-width: 100%; }
   border-radius: var(--radius-card);
   overflow: hidden;
   background-color: var(--color-primary);
-  background-image: linear-gradient(95deg, rgba(19, 49, 36, 0.94) 0%, rgba(27, 67, 50, 0.82) 55%, rgba(27, 67, 50, 0.45) 100%), url("../images/hero-hostel.jpg");
+  background-image: linear-gradient(95deg, rgba(19, 49, 36, 0.94) 0%, rgba(27, 67, 50, 0.82) 55%, rgba(27, 67, 50, 0.45) 100%), url('/images/hero-hostel.jpg');
   background-size: cover;
   background-position: center;
   color: var(--color-surface);
@@ -401,7 +401,7 @@ img { max-width: 100%; }
 .auth-brand-half {
   display: none;
   background-color: var(--color-primary);
-  background-image: linear-gradient(155deg, rgba(19, 49, 36, 0.90) 0%, rgba(27, 67, 50, 0.78) 60%, rgba(19, 49, 36, 0.92) 100%), url("../images/auth-bg.jpg");
+  background-image: linear-gradient(155deg, rgba(19, 49, 36, 0.90) 0%, rgba(27, 67, 50, 0.78) 60%, rgba(19, 49, 36, 0.92) 100%), url('/images/auth-bg.jpg');
   background-size: cover;
   background-position: center;
   color: var(--color-surface);

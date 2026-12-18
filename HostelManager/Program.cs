@@ -52,12 +52,25 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
-// Seed the Owner and Student roles when the app starts (skip during EF design-time commands).
+// Ensure private screenshot folder exists on startup.
+Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "PrivateUploads", "payments"));
+
+// Apply pending migrations and seed Owner/Student roles on startup (skip during EF design-time commands).
 if (!EF.IsDesignTime)
 {
     using (var scope = app.Services.CreateScope())
     {
-        await DbSeeder.SeedRolesAsync(scope.ServiceProvider);
+        try
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<HostelDbContext>();
+            dbContext.Database.Migrate();
+            await DbSeeder.SeedRolesAsync(scope.ServiceProvider);
+        }
+        catch (Exception ex)
+        {
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+            logger.LogError(ex, "An error occurred while migrating or seeding the database on startup.");
+        }
     }
 }
 
@@ -70,6 +83,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Serve static files (CSS, JS, Bootstrap) before authorization so Login/Register pages are styled.
+app.UseStaticFiles();
 app.UseRouting();
 
 // Authentication checks WHO the user is (reads the login cookie).
@@ -78,11 +93,8 @@ app.UseAuthentication();
 // Authorization checks WHAT the user is allowed to do (checks login and roles).
 app.UseAuthorization();
 
-app.MapStaticAssets();
-
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
