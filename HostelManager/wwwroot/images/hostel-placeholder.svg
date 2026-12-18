@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="No hostel photo">
+  <rect width="800" height="450" fill="#F3F0EA"/>
+  <g fill="none" stroke="#1B4332" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.45">
+    <path d="M290 215 L400 130 L510 215"/>
+    <path d="M315 200 V310 H485 V200"/>
+    <rect x="375" y="240" width="50" height="70" rx="4"/>
+  </g>
+  <text x="400" y="355" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" fill="#646E68">No photo uploaded</text>
+</svg>

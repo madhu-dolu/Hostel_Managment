@@ -1,0 +1,138 @@
+@model HostelManager.Models.ViewModels.BrowseHostelDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    var sliderModel = new HostelManager.Models.ViewModels.BrowseHostelCardViewModel
+    {
+        Id = Model.Id,
+        Name = Model.Name,
+        ImageFileNames = Model.ImageFileNames
+    };
+}
+
+<link rel="stylesheet" href="~/css/browse.css" asp-append-version="true" />
+
+<div class="bm-page">
+    <div class="mb-3">
+        <a asp-controller="Home" asp-action="Hostels" class="btn bm-btn-outline btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to Hostels
+        </a>
+    </div>
+
+    <div class="bm-card mb-4">
+        <partial name="_ImageSlider" model="sliderModel" />
+        <div class="p-3 p-md-4">
+            <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="bm-rating-pill">
+                            <i class="bi bi-star-fill" aria-hidden="true"></i> @Model.RatingText
+                        </span>
+                        <span class="text-muted small">Managed by <strong>@Model.OwnerDisplayName</strong></span>
+                    </div>
+                    <h1 class="bm-heading mb-2">@Model.Name</h1>
+                    <div class="text-muted text-break">
+                        <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.WhatsAppUrl))
+                {
+                    <a href="@Model.WhatsAppUrl" target="_blank" rel="noopener noreferrer" class="btn bm-whatsapp-btn px-4">
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i> Chat on WhatsApp
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.ShowOwnerBox)
+    {
+        <div class="bm-owner-box mb-4">
+            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+                <div>
+                    <div class="small fw-bold text-uppercase mb-1">Visible only to you</div>
+                    <div>
+                        Total beds: <strong>@Model.TotalBeds</strong> &bull;
+                        Vacant beds: <strong>@Model.VacantBeds</strong>
+                    </div>
+                </div>
+                <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@Model.Id" class="btn bm-btn-primary btn-sm">
+                    Manage Rooms
+                </a>
+            </div>
+        </div>
+    }
+
+    <div class="bm-card p-3 p-md-4 mb-4">
+        <h2 class="h4 bm-heading mb-3">Room Sharing &amp; Pricing</h2>
+
+        @if (Model.Rooms.Count == 0)
+        {
+            <p class="text-muted mb-0">No room types have been listed for this hostel yet.</p>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var room in Model.Rooms)
+                {
+                    <div class="col-12 col-md-6">
+                        <div class="bm-room-row d-flex justify-content-between align-items-center gap-3">
+                            <div>
+                                <div class="fw-bold">@room.SharingText</div>
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    <span class="bm-badge-soft">@room.BathroomType Bathroom</span>
+                                    <span class="bm-badge-soft">@room.AcType</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                @if (room.PricePerBed > 0)
+                                {
+                                    <div class="bm-price">@HostelManager.Services.UiFormat.Money(room.PricePerBed)</div>
+                                    <div class="text-muted small">per bed / month</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Price not set</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description) || Model.Amenities.Count > 0 || !string.IsNullOrWhiteSpace(Model.HouseRules))
+    {
+        <div class="bm-card p-3 p-md-4">
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <div class="mb-4">
+                    <h2 class="h4 bm-heading mb-2">About this Hostel</h2>
+                    <p class="text-muted mb-0 text-break">@Model.Description</p>
+                </div>
+            }
+
+            @if (Model.Amenities.Count > 0)
+            {
+                <div class="mb-4">
+                    <h2 class="h4 bm-heading mb-2">Amenities</h2>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (string amenity in Model.Amenities)
+                        {
+                            <span class="bm-badge-soft"><i class="bi bi-check2 me-1" aria-hidden="true"></i>@amenity</span>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.HouseRules))
+            {
+                <div>
+                    <h2 class="h4 bm-heading mb-2">House Rules</h2>
+                    <p class="text-muted mb-0 text-break">@Model.HouseRules</p>
+                </div>
+            }
+        </div>
+    }
+</div>

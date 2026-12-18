@@ -7,7 +7,7 @@
 
 <div class="card form-card">
     <div class="card-body">
-        <form asp-action="Create" method="post" data-disable-on-submit>
+        <form asp-action="Create" method="post" enctype="multipart/form-data" data-disable-on-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="row g-3">
@@ -25,6 +25,27 @@
                     <label asp-for="WardenName" class="form-label"></label>
                     <input asp-for="WardenName" class="form-control" />
                     <span asp-validation-for="WardenName" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Tell students about your hostel, nearby colleges, or facilities..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Amenities" class="form-label"></label>
+                    <input asp-for="Amenities" class="form-control" placeholder="e.g. Wi-Fi, Laundry, Meals, CCTV, Parking" />
+                    <div class="form-text">Separate amenities with commas.</div>
+                    <span asp-validation-for="Amenities" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="HouseRules" class="form-label"></label>
+                    <textarea asp-for="HouseRules" class="form-control" rows="2" placeholder="e.g. Gate closes at 10:30 PM, No loud music after 11 PM"></textarea>
+                    <span asp-validation-for="HouseRules" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Hostel Photos (Optional)</label>
+                    <input type="file" name="images" multiple accept=".jpg,.jpeg,.png" class="form-control" />
+                    <div class="form-text">Up to 6 photos (.jpg, .jpeg, .png, max 5 MB each).</div>
                 </div>
             </div>
 

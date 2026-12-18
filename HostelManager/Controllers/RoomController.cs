@@ -298,7 +298,8 @@ public class RoomController : Controller
             RoomNumber = roomNumber,
             ImageFileName = mainImageFileName,
             PricePerBed = model.PricePerBed,
-            HasAttachedBathroom = model.HasAttachedBathroom
+            HasAttachedBathroom = model.HasAttachedBathroom,
+            IsAirConditioned = model.IsAirConditioned
         };
 
         // Link each saved extra image to the RoomImages table.
@@ -350,6 +351,7 @@ public class RoomController : Controller
             RoomNumber = room.RoomNumber,
             PricePerBed = room.PricePerBed,
             HasAttachedBathroom = room.HasAttachedBathroom,
+            IsAirConditioned = room.IsAirConditioned,
             ExistingImageFileName = room.ImageFileName
         };
 
@@ -409,6 +411,7 @@ public class RoomController : Controller
         room.RoomNumber = roomNumber;
         room.PricePerBed = model.PricePerBed;
         room.HasAttachedBathroom = model.HasAttachedBathroom;
+        room.IsAirConditioned = model.IsAirConditioned;
         _context.SaveChanges();
 
         TempData["Success"] = $"Room \"{room.RoomNumber}\" was updated.";

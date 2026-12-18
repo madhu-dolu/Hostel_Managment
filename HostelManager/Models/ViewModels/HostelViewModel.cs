@@ -19,4 +19,15 @@ public class HostelViewModel
     [StringLength(100)]
     [Display(Name = "Warden Name")]
     public string WardenName { get; set; } = string.Empty;
+
+    [StringLength(1000)]
+    public string? Description { get; set; }
+
+    [StringLength(500)]
+    [Display(Name = "Amenities (comma separated)")]
+    public string? Amenities { get; set; }
+
+    [StringLength(500)]
+    [Display(Name = "House Rules")]
+    public string? HouseRules { get; set; }
 }

@@ -15,8 +15,9 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     // Represents the OwnerProfiles table in the database.
     public DbSet<OwnerProfile> OwnerProfiles { get; set; }
 
-    // Represents the Hostels table in the database.
+    // Represents the Hostels and HostelImages tables in the database.
     public DbSet<Hostel> Hostels { get; set; }
+    public DbSet<HostelImage> HostelImages { get; set; }
 
     // Represents the Rooms, RoomImages, Beds, and Students tables in the database.
     public DbSet<Room> Rooms { get; set; }
@@ -54,6 +55,13 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .WithMany()
             .HasForeignKey(h => h.OwnerId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // One Hostel has many HostelImages; Cascade deletes photo rows when a hostel is deleted (BR37 exception).
+        builder.Entity<HostelImage>()
+            .HasOne(hi => hi.Hostel)
+            .WithMany(h => h.Images)
+            .HasForeignKey(hi => hi.HostelId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         // Room numbers must be unique inside one hostel.
         builder.Entity<Room>()

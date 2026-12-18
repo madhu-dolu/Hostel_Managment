@@ -1,0 +1,84 @@
+@model List<HostelManager.Models.ViewModels.BrowseHostelCardViewModel>
+@{
+    ViewData["Title"] = "Browse Hostels";
+    string? search = ViewBag.Search as string;
+}
+
+<link rel="stylesheet" href="~/css/browse.css" asp-append-version="true" />
+
+<div class="bm-page">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="bm-heading mb-1">Find Your Hostel</h1>
+            <p class="text-muted mb-0">Browse verified student hostels, room sharing options, and starting rents.</p>
+        </div>
+
+        <form asp-controller="Home" asp-action="Hostels" method="get" class="d-flex gap-2">
+            <input type="text" name="search" value="@search" class="form-control" placeholder="Search by hostel name or area..." aria-label="Search hostels" />
+            <button type="submit" class="btn bm-btn-primary px-3">
+                <i class="bi bi-search" aria-hidden="true"></i> Search
+            </button>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a asp-controller="Home" asp-action="Hostels" class="btn bm-btn-outline px-3">Clear</a>
+            }
+        </form>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="bm-card p-5 text-center">
+            <i class="bi bi-building fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
+            <h2 class="h4 bm-heading mb-2">No hostels found</h2>
+            <p class="text-muted mb-3">
+                @(string.IsNullOrWhiteSpace(search) ? "No hostels have been listed yet." : $"No hostels matched \"{search}\".")
+            </p>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a asp-controller="Home" asp-action="Hostels" class="btn bm-btn-outline">Show all hostels</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var hostel in Model)
+            {
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="bm-card h-100 d-flex flex-column">
+                        <partial name="_ImageSlider" model="hostel" />
+                        <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <h2 class="h4 bm-heading mb-0 text-break">@hostel.Name</h2>
+                                <span class="bm-rating-pill">
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i> @hostel.RatingText
+                                </span>
+                            </div>
+
+                            <div class="text-muted small mb-3 text-break">
+                                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@hostel.Address
+                            </div>
+
+                            <div class="mt-auto">
+                                <div class="bm-price mb-3">
+                                    @if (hostel.StartingRent.HasValue)
+                                    {
+                                        <span>From @HostelManager.Services.UiFormat.Money(hostel.StartingRent.Value)/mo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fw-normal small">Price not set</span>
+                                    }
+                                </div>
+
+                                <a asp-controller="Home" asp-action="Details" asp-route-id="@hostel.Id" class="btn bm-btn-primary w-100">
+                                    View Full Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

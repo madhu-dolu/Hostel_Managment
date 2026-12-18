@@ -1,0 +1,118 @@
+/* Warm Editorial theme for public Browse pages (all classes prefixed with bm-, no element selectors). */
+.bm-page {
+  background-color: #F7F6F2;
+  padding: 1rem 0 2.5rem;
+}
+.bm-heading {
+  font-family: Georgia, "Times New Roman", Cambria, serif;
+  color: #1F2924;
+  font-weight: 700;
+}
+.bm-card {
+  background: #FFFFFF;
+  border: 1px solid #E6E1D6;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(27, 67, 50, 0.05);
+  overflow: hidden;
+}
+.bm-slider-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background-color: #F3F0EA;
+}
+.bm-slider-img--tall {
+  aspect-ratio: 16 / 8;
+  max-height: 420px;
+}
+.bm-btn-primary {
+  background-color: #1B4332;
+  border-color: #1B4332;
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 10px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.bm-btn-primary:hover {
+  background-color: #133124;
+  border-color: #133124;
+  color: #FFFFFF;
+}
+.bm-btn-outline {
+  background-color: #FFFFFF;
+  border: 1px solid #D5CFC2;
+  color: #1F2924;
+  font-weight: 600;
+  border-radius: 10px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.bm-btn-outline:hover {
+  background-color: #F3F0EA;
+  color: #1B4332;
+}
+.bm-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background-color: #FEF3C7;
+  color: #92400E;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.bm-price {
+  color: #1B4332;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bm-room-row {
+  background-color: #F7F6F2;
+  border: 1px solid #E6E1D6;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+}
+.bm-badge-soft {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background-color: #E6F4EA;
+  color: #1B4332;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.bm-owner-box {
+  background-color: #E6F4EA;
+  border: 1px solid #C6E6D0;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  color: #1B4332;
+}
+.bm-whatsapp-btn {
+  background-color: #1B4332;
+  border-color: #1B4332;
+  color: #FFFFFF;
+  font-weight: 600;
+  border-radius: 10px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.bm-whatsapp-btn:hover {
+  background-color: #133124;
+  border-color: #133124;
+  color: #FFFFFF;
+}

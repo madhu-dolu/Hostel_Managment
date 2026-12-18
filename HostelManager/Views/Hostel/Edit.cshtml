@@ -1,13 +1,14 @@
 @model HostelManager.Models.ViewModels.HostelViewModel
 @{
     ViewData["Title"] = "Edit Hostel";
+    var currentImages = ViewBag.CurrentImages as List<HostelManager.Models.HostelImage> ?? new List<HostelManager.Models.HostelImage>();
 }
 
 <partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Edit hostel", Subtitle = "Update hostel details" }' />
 
 <div class="card form-card">
     <div class="card-body">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" data-disable-on-submit>
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" data-disable-on-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="row g-3">
@@ -26,6 +27,27 @@
                     <input asp-for="WardenName" class="form-control" />
                     <span asp-validation-for="WardenName" class="text-danger"></span>
                 </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Amenities" class="form-label"></label>
+                    <input asp-for="Amenities" class="form-control" placeholder="e.g. Wi-Fi, Laundry, Meals, CCTV" />
+                    <div class="form-text">Separate amenities with commas.</div>
+                    <span asp-validation-for="Amenities" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="HouseRules" class="form-label"></label>
+                    <textarea asp-for="HouseRules" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="HouseRules" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Add More Photos (Optional)</label>
+                    <input type="file" name="images" multiple accept=".jpg,.jpeg,.png" class="form-control" />
+                    <div class="form-text">Up to 6 photos total (.jpg, .jpeg, .png, max 5 MB each). Currently @currentImages.Count / 6 uploaded.</div>
+                </div>
             </div>
 
             <div class="form-actions-sticky">
@@ -35,6 +57,31 @@
         </form>
     </div>
 </div>
+
+@if (currentImages.Count > 0)
+{
+    <div class="card form-card mt-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Current Photos (@currentImages.Count / 6)</h2>
+            <div class="row g-3">
+                @foreach (var img in currentImages)
+                {
+                    <div class="col-6 col-md-4">
+                        <div class="card h-100">
+                            <img src="~/uploads/hostels/@img.ImagePath" alt="Hostel photo" class="property-cover" loading="lazy" />
+                            <div class="card-body p-2">
+                                <form asp-action="DeleteImage" asp-route-id="@img.Id" method="post" data-disable-on-submit>
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

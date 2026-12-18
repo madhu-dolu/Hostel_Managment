@@ -24,7 +24,20 @@ public class Hostel
     [Display(Name = "Warden Name")]
     public string WardenName { get; set; } = string.Empty;
 
-    // Navigation property: one hostel has many rooms and many students.
+    // Optional details shown on Home/Details (Step 5).
+    [StringLength(1000)]
+    public string? Description { get; set; }
+
+    [StringLength(500)]
+    [Display(Name = "Amenities (comma separated)")]
+    public string? Amenities { get; set; }
+
+    [StringLength(500)]
+    [Display(Name = "House Rules")]
+    public string? HouseRules { get; set; }
+
+    // Navigation property: one hostel has many rooms, students, and photos.
     public List<Room> Rooms { get; set; } = new();
     public List<Student> Students { get; set; } = new();
+    public List<HostelImage> Images { get; set; } = new();
 }

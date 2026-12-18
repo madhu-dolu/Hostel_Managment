@@ -24,6 +24,9 @@ public class RoomEditViewModel
     [Display(Name = "Attached Bathroom")]
     public bool HasAttachedBathroom { get; set; }
 
+    [Display(Name = "Air Conditioned (AC)")]
+    public bool IsAirConditioned { get; set; }
+
     public string? ExistingImageFileName { get; set; }
 
     [Display(Name = "Replace Main Room Photo (Optional)")]

@@ -8,6 +8,7 @@
 
 ### Owner Side
 - **Public Owner Registration & Profile:** Owners register with their name, email, password.
+- **Public Browse & Photo Sliders:** Guests can browse hostels with multi-photo sliders and search by name or address (`Home/Hostels`), and log in to view sharing options, starting rents, and WhatsApp contact (`Home/Details`) while keeping vacancy counts private to each hostel's owner.
 - **Unlimited Hostels:** Create, edit, and delete any number of hostels (`HostelController`), with live room, bed, and active-student counts calculated via `Count()`.
 - **Owner Dashboard:** View per-hostel occupancy summaries, pending payment count, and a hostel-filterable table of active students who are due tomorrow, due today, or overdue (`DashboardController`).
 

@@ -57,6 +57,18 @@ namespace HostelManager.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("Amenities")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("HouseRules")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -77,6 +89,35 @@ namespace HostelManager.Migrations
                         .IsUnique();
 
                     b.ToTable("Hostels");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.HostelImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HostelId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostelId");
+
+                    b.ToTable("HostelImages");
                 });
 
             modelBuilder.Entity("HostelManager.Models.OwnerProfile", b =>
@@ -227,6 +268,9 @@ namespace HostelManager.Migrations
                     b.Property<string>("ImageFileName")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsAirConditioned")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("PricePerBed")
                         .HasColumnType("decimal(10,2)");
@@ -547,6 +591,17 @@ namespace HostelManager.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("HostelManager.Models.HostelImage", b =>
+                {
+                    b.HasOne("HostelManager.Models.Hostel", "Hostel")
+                        .WithMany("Images")
+                        .HasForeignKey("HostelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hostel");
+                });
+
             modelBuilder.Entity("HostelManager.Models.OwnerProfile", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -670,6 +725,8 @@ namespace HostelManager.Migrations
 
             modelBuilder.Entity("HostelManager.Models.Hostel", b =>
                 {
+                    b.Navigation("Images");
+
                     b.Navigation("Rooms");
 
                     b.Navigation("Students");

@@ -127,7 +127,11 @@ Reply 'Ready' and wait for Phase 0.
 | BR29 | **Live bed counts.** Total beds, Filled beds, and Available beds on the Room list are calculated with `Count()` (never stored in columns). On the Bed list, each bed shows as **Filled** (with the active student's name) or **Available**. |
 | BR30 | **Filled bed protection.** A filled bed (one that has an active student) cannot be deleted. Show a friendly message instead (for example: "Cannot delete this bed because a student is currently assigned to it."). |
 | BR31 | **Room Details page.** After saving a new room, redirect to the Room Details page (`/Room/Details/{id}`). The Room Details page shows the room photo (if present), Total beds, Filled beds, and Empty beds (all calculated with `Count()`, never stored), and a table of beds with Bed number, status (**Filled** or **Empty**), and student name. Do not add an 'Add student' button in Phase 3 (that comes in Phase 4). |
-
+ | | BR34 (new) | **Public browsing.** Guests can open `/Browse` (hostel cards with search). `/Browse/Details/{id}` needs login (any role). This extends the "Not logged in" row in Section 8. |
+| BR35 (new) | **Vacancy privacy.** Browse pages never show vacant beds, filled beds, occupancy, bed status, room numbers or student information, to anyone, including owners. Vacancy stays only on owner management pages. |
+| BR36 (new) | **Read-only public exception.** Browse pages are the only exception to BR20 and BR21. Anyone may read a hostel's name, address, photos, each room's sharing text, price per bed and bathroom type, and the owner's display name. Never show students, payments, beds, UPI details, email or phone. The owner's WhatsApp number appears only on Details, only to a logged-in user. |
+| BR37 (new) | **Hostel photos.** Up to 6 per hostel, `.jpg`, `.jpeg`, `.png`, max 5 MB, GUID file names, saved in `wwwroot/uploads/hostels`. Only the file name is stored, in table `HostelImages` (`Id`, `FileName` 300, `HostelId`). It uses `Cascade`, as a second exception to "all Restrict". Delete the files when a photo or hostel is deleted. |
+| BR38 (new) | **No ratings yet.** There is no reviews table. Cards show "New". Never show made-up ratings. |
 ## 7. Database design
 
 All tables are created by EF Core migrations from the model classes. Identity creates its own tables (`AspNetUsers`, `AspNetRoles`, ...) in Phase 1.
@@ -619,3 +623,15 @@ Security check for multi-owner data isolation (BR20 to BR22). List every control
 | Background reminders need an always-on server | They stop when the website stops |
 | No online payment | Payments are confirmed by the owner by hand, by design |
 | No billing or subscription for owners | If you later sell this as a product, plans and payments for owners are a separate project |
+
+## 19. Public Browse & Hostel Photo Rules
+
+| # | Rule |
+|---|------|
+| BR34 | **Public browsing:** guests may open `Home/Hostels`. `Home/Details` needs login (any role). This extends the "Not logged in" row of Section 8. |
+| BR35 | **Vacancy privacy:** Browse pages never show vacant beds, filled beds, occupancy, bed status, room numbers or student information, except the owner-only box of the hostel's OWN owner on `Home/Details`. |
+| BR36 | **Read-only public exception:** the Browse pages are the only exception to BR20 and BR21. Anyone may read a hostel's name, address, photos, each room's sharing text, price per bed and bathroom type, and the owner's display name. Never show students, payments, beds, UPI details, email or phone. The owner's WhatsApp number shows only on `Home/Details`, only to a logged-in user. |
+| BR37 | **Hostel photos:** up to 6 per hostel, `.jpg`/`.jpeg`/`.png`, max 5 MB, GUID names, folder `wwwroot/uploads/hostels`, only the file name stored in `HostelImages`. `HostelImages` uses `Cascade` (exception to "all Restrict"). Delete the files with the photo or hostel. |
+| BR38 | **No fake ratings:** no reviews table yet, cards show `"New"`. |
+
+**Section 7 addition (Hostel optional details):** `Hostel` also has optional `Description` (`string(1000)?`), `Amenities` (`string(500)?`, comma-separated), and `HouseRules` (`string(500)?`). `Room` also has `IsAirConditioned` (`bool`, shown as `"AC"` or `"Non-AC"` on `Home/Details`).

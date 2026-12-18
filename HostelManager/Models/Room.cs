@@ -32,6 +32,10 @@ public class Room
     [Display(Name = "Attached Bathroom")]
     public bool HasAttachedBathroom { get; set; }
 
+    // True = AC room, false = Non-AC room (Step 6).
+    [Display(Name = "Air Conditioned (AC)")]
+    public bool IsAirConditioned { get; set; }
+
     // Navigation properties for EF Core Include().
     public Hostel? Hostel { get; set; }
     public List<Bed> Beds { get; set; } = new();

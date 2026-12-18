@@ -24,10 +24,14 @@
                     <span asp-validation-for="PricePerBed" class="text-danger"></span>
                 </div>
 
-                <div class="col-12">
+                <div class="col-12 d-flex flex-wrap gap-4">
                     <div class="form-check">
                         <input asp-for="HasAttachedBathroom" class="form-check-input" />
                         <label asp-for="HasAttachedBathroom" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="IsAirConditioned" class="form-check-input" />
+                        <label asp-for="IsAirConditioned" class="form-check-label"></label>
                     </div>
                 </div>
 

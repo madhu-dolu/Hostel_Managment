@@ -29,6 +29,9 @@ public class RoomCreateViewModel
     [Display(Name = "Attached Bathroom")]
     public bool HasAttachedBathroom { get; set; }
 
+    [Display(Name = "Air Conditioned (AC)")]
+    public bool IsAirConditioned { get; set; }
+
     // First (main) room photo — mandatory when creating a room.
     [Required(ErrorMessage = "Please upload the main room photo.")]
     [Display(Name = "Main Room Photo (Required)")]
