@@ -18,8 +18,9 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     // Represents the Hostels table in the database.
     public DbSet<Hostel> Hostels { get; set; }
 
-    // Represents the Rooms, Beds, and Students tables in the database.
+    // Represents the Rooms, RoomImages, Beds, and Students tables in the database.
     public DbSet<Room> Rooms { get; set; }
+    public DbSet<RoomImage> RoomImages { get; set; }
     public DbSet<Bed> Beds { get; set; }
     public DbSet<Student> Students { get; set; }
     public DbSet<Payment> Payments { get; set; }
@@ -64,6 +65,13 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .HasOne(r => r.Hostel)
             .WithMany(h => h.Rooms)
             .HasForeignKey(r => r.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // One Room has many extra RoomImages; use Restrict so RoomController deletes images explicitly.
+        builder.Entity<RoomImage>()
+            .HasOne(ri => ri.Room)
+            .WithMany(r => r.RoomImages)
+            .HasForeignKey(ri => ri.RoomId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Bed numbers must be unique inside one room.

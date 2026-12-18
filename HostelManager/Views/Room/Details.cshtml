@@ -1,6 +1,7 @@
 @model HostelManager.Models.ViewModels.RoomDetailsViewModel
 @{
     ViewData["Title"] = $"Room {Model.RoomNumber}";
+    string bathroomText = Model.HasAttachedBathroom ? "Attached" : "Shared";
 }
 
 <nav aria-label="breadcrumb" class="mb-3">
@@ -26,7 +27,7 @@
 <div class="card mb-4">
     @if (!string.IsNullOrEmpty(Model.ImageFileName))
     {
-        <img src="~/uploads/rooms/@Model.ImageFileName" alt="Photo of room @Model.RoomNumber" class="room-photo img-fluid" loading="lazy" />
+        <img src="~/uploads/rooms/@Model.ImageFileName" alt="Main photo of room @Model.RoomNumber" class="room-photo img-fluid" loading="lazy" />
     }
     else
     {
@@ -36,6 +37,12 @@
         </div>
     }
     <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="count-pill">@Model.SharingText</span>
+            <span class="count-pill">Price per bed: @HostelManager.Services.UiFormat.Money(Model.PricePerBed)</span>
+            <span class="count-pill">Bathroom: @bathroomText</span>
+        </div>
+
         <div class="d-flex flex-wrap gap-2">
             <span class="status-badge status-badge--neutral">Total @Model.TotalBeds</span>
             <span class="status-badge status-badge--info">Filled @Model.FilledBeds</span>
@@ -43,6 +50,21 @@
         </div>
     </div>
 </div>
+
+@if (Model.ExtraImages.Count > 0)
+{
+    <h2 class="mb-3">More Room Photos</h2>
+    <div class="row g-3 mb-4">
+        @foreach (string fileName in Model.ExtraImages)
+        {
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="card h-100">
+                    <img src="~/uploads/rooms/@fileName" alt="Extra photo of room @Model.RoomNumber" class="property-cover rounded" loading="lazy" />
+                </div>
+            </div>
+        }
+    </div>
+}
 
 <h2 class="mb-3">Beds</h2>
 

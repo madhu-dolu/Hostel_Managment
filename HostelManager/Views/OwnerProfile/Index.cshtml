@@ -1,33 +1,214 @@
-@model HostelManager.Models.OwnerProfile
+@model HostelManager.Models.ViewModels.OwnerProfileViewModel
 @{
     ViewData["Title"] = "My Profile";
+
+    // Build up to 2 initials when no profile photo is uploaded.
+    string initials = "OW";
+    if (!string.IsNullOrWhiteSpace(Model.DisplayName))
+    {
+        string[] parts = Model.DisplayName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        initials = parts.Length >= 2
+            ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
+            : parts[0][0].ToString().ToUpperInvariant();
+    }
+
+    var statBoxes = new[]
+    {
+        new { Label = "Listed Properties", Value = Model.ListedPropertiesCount, Icon = "bi-building" },
+        new { Label = "Total Rooms", Value = Model.TotalRoomsCount, Icon = "bi-door-open" },
+        new { Label = "Filled Beds", Value = Model.FilledBedsCount, Icon = "bi-person-check" },
+        new { Label = "Vacant Beds", Value = Model.VacantBedsCount, Icon = "bi-grid-3x3-gap" }
+    };
 }
 
-<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
-    <div>
-        <h1 class="mb-1">My Profile</h1>
-        <p class="text-muted mb-0">Your display name and UPI ID shown to your students.</p>
-    </div>
-    <a asp-action="Edit" class="btn btn-primary">
-        <i class="bi bi-pencil" aria-hidden="true"></i> Edit profile
-    </a>
-</div>
+<link rel="stylesheet" href="~/css/owner-profile.css" asp-append-version="true" />
 
-<div class="card form-card">
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-4 text-muted">Display Name</dt>
-            <dd class="col-sm-8 fw-semibold">@Model.DisplayName</dd>
-
-            <dt class="col-sm-4 text-muted">UPI ID</dt>
-            <dd class="col-sm-8">
-                <div class="upi-box">
-                    <span class="upi-id">@Model.UpiId</span>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-text="@Model.UpiId">
-                        <i class="bi bi-clipboard" aria-hidden="true"></i> Copy
-                    </button>
+<div class="op-page">
+    <!-- 1. Header Card -->
+    <div class="op-card mb-4">
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                @if (!string.IsNullOrEmpty(Model.ExistingProfilePhotoFileName))
+                {
+                    <img src="~/uploads/owners/@Model.ExistingProfilePhotoFileName" alt="@Model.DisplayName" class="op-avatar" />
+                }
+                else
+                {
+                    <div class="op-avatar-initials">@initials</div>
+                }
+                <div>
+                    <span class="op-role-badge">Hostel Owner</span>
+                    <h1 class="h3 op-heading mb-1">@Model.DisplayName</h1>
+                    <div class="text-muted small text-break">@Model.Email</div>
                 </div>
-            </dd>
-        </dl>
+            </div>
+            <a asp-action="Edit" class="btn op-btn-outline">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit Profile
+            </a>
+        </div>
+    </div>
+
+    <!-- 2 & 3. Personal & Contact Details + UPI Payment Setup -->
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="op-card h-100">
+                <h2 class="op-section-title mb-3">
+                    <i class="bi bi-person" aria-hidden="true"></i> Personal &amp; Contact Details
+                </h2>
+
+                <div class="mb-3">
+                    <div class="form-label">Full Name</div>
+                    <div class="op-readonly-box">
+                        <i class="bi bi-person text-muted" aria-hidden="true"></i>
+                        <span>@Model.DisplayName</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-label">Email Address</div>
+                    <div class="op-readonly-box">
+                        <i class="bi bi-envelope text-muted" aria-hidden="true"></i>
+                        <span class="text-break">@Model.Email</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-label">Phone Number</div>
+                    <div class="op-readonly-box">
+                        <i class="bi bi-telephone text-muted" aria-hidden="true"></i>
+                        <span>@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "Not added yet" : Model.PhoneNumber)</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="form-label mb-0">WhatsApp Number</span>
+                        @if (Model.WhatsAppSameAsPhone)
+                        {
+                            <span class="small text-muted"><i class="bi bi-check-square me-1" aria-hidden="true"></i>Same as phone number</span>
+                        }
+                    </div>
+                    <div class="op-readonly-box">
+                        <i class="bi bi-whatsapp text-muted" aria-hidden="true"></i>
+                        <span>@(string.IsNullOrWhiteSpace(Model.WhatsAppNumber) ? "Not added yet" : Model.WhatsAppNumber)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="op-card h-100">
+                <h2 class="op-section-title">
+                    <i class="bi bi-bank" aria-hidden="true"></i> UPI Payment Setup
+                </h2>
+                <p class="text-muted small mb-3">Configure your credentials to receive student rent directly.</p>
+
+                <div class="mb-3">
+                    <div class="form-label">UPI ID</div>
+                    <div class="op-readonly-box">
+                        <i class="bi bi-wallet2 text-muted" aria-hidden="true"></i>
+                        <span class="text-break">@Model.UpiId</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-label">Account Holder Name</div>
+                    <div class="op-readonly-box">
+                        <i class="bi bi-person text-muted" aria-hidden="true"></i>
+                        <span>@(string.IsNullOrWhiteSpace(Model.AccountHolderName) ? "Not added yet" : Model.AccountHolderName)</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="form-label">QR Code</div>
+                    <div class="op-qr-box">
+                        <div class="d-flex align-items-center gap-3">
+                            @if (!string.IsNullOrEmpty(Model.ExistingUpiQrFileName))
+                            {
+                                <img src="~/uploads/owners/@Model.ExistingUpiQrFileName" alt="UPI QR Code" class="op-qr-thumb" />
+                                <div>
+                                    <div class="fw-semibold small">UPI QR Code</div>
+                                    <div class="text-muted small">Uploaded and ready</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="op-qr-placeholder"><i class="bi bi-qr-code" aria-hidden="true"></i></div>
+                                <div>
+                                    <div class="fw-semibold small">No QR Code uploaded</div>
+                                    <div class="text-muted small">Click Edit Profile to upload one</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Managed Properties -->
+    <div class="op-card mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="op-section-title mb-0">
+                <i class="bi bi-buildings" aria-hidden="true"></i> Managed Properties
+            </h2>
+            <a asp-controller="Hostel" asp-action="Create" class="op-link-green small">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Property
+            </a>
+        </div>
+
+        <div class="row g-3 mb-3">
+            @foreach (var stat in statBoxes)
+            {
+                <div class="col-6 col-lg-3">
+                    <div class="op-stat-box">
+                        <div class="op-stat-icon"><i class="bi @stat.Icon" aria-hidden="true"></i></div>
+                        <div>
+                            <div class="op-stat-label">@stat.Label</div>
+                            <div class="op-stat-value">@stat.Value</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.Properties.Count == 0)
+        {
+            <div class="text-muted small">You have not added any hostels yet.</div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var item in Model.Properties)
+                {
+                    <div class="col-12 col-md-6">
+                        <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@item.HostelId" class="op-property-card">
+                            <div class="op-stat-icon"><i class="bi bi-building" aria-hidden="true"></i></div>
+                            <div>
+                                <div class="fw-bold">@item.Name</div>
+                                <div class="text-muted small">@item.RoomCount Rooms &bull; @item.BedCount Beds &bull; @item.VacantCount Vacancies</div>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- 5. Security -->
+    <div class="op-card">
+        <h2 class="op-section-title mb-3">
+            <i class="bi bi-shield-lock" aria-hidden="true"></i> Security
+        </h2>
+
+        <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+            <div>
+                <div class="fw-semibold">Password</div>
+                <div class="text-muted small">Keep your owner account secure with a strong password.</div>
+            </div>
+            <a asp-controller="Account" asp-action="ChangePassword" class="btn op-btn-outline btn-sm">
+                <i class="bi bi-key" aria-hidden="true"></i> Change Password
+            </a>
+        </div>
     </div>
 </div>

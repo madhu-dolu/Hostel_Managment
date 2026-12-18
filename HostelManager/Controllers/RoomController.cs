@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HostelManager.Controllers;
 
-// Manages rooms inside the logged-in owner's hostels (BR20, BR21, BR22, BR27-BR29).
+// Manages rooms inside the logged-in owner's hostels (BR20, BR21, BR22, BR27-BR31).
 [Authorize(Roles = "Owner")]
 public class RoomController : Controller
 {
@@ -27,7 +27,7 @@ public class RoomController : Controller
         return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
     }
 
-    // Validates and saves an optional room photo to wwwroot/uploads/rooms (Section 12.8-12.9).
+    // Validates and saves one room photo (.jpg, .jpeg, .png, max 5 MB) to wwwroot/uploads/rooms.
     private string? SaveRoomPhoto(IFormFile? photo, out string? errorMessage)
     {
         errorMessage = null;
@@ -48,7 +48,7 @@ public class RoomController : Controller
         // Maximum file size: 5 MB (5 * 1024 * 1024 bytes).
         if (photo.Length > 5 * 1024 * 1024)
         {
-            errorMessage = "Room photo must be 5 MB or smaller.";
+            errorMessage = "Each room photo must be 5 MB or smaller.";
             return null;
         }
 
@@ -67,7 +67,7 @@ public class RoomController : Controller
         return newFileName;
     }
 
-    // Deletes an old room photo from wwwroot/uploads/rooms if it exists (Section 12.10).
+    // Deletes a room photo from wwwroot/uploads/rooms if it exists on disk.
     private void DeleteRoomPhoto(string? fileName)
     {
         if (string.IsNullOrWhiteSpace(fileName))
@@ -97,7 +97,7 @@ public class RoomController : Controller
             return NotFound();
         }
 
-        // Load all rooms of this hostel with their Beds and active Students, then calculate counts using Count() (BR29).
+        // Load all rooms of this hostel with their Beds and active Students, then calculate counts using Count().
         List<Room> rooms = _context.Rooms
             .Include(r => r.Beds)
             .ThenInclude(b => b.Student)
@@ -117,6 +117,7 @@ public class RoomController : Controller
                 Id = room.Id,
                 RoomNumber = room.RoomNumber,
                 ImageFileName = room.ImageFileName,
+                PricePerBed = room.PricePerBed,
                 TotalBeds = totalBeds,
                 FilledBeds = filledBeds,
                 AvailableBeds = availableBeds
@@ -133,11 +134,12 @@ public class RoomController : Controller
     {
         string ownerId = GetOwnerId();
 
-        // Load room + hostel + beds + students, checking ownership (BR20, BR21).
+        // Load room + hostel + beds + students + extra images, checking ownership (BR20, BR21).
         Room? room = _context.Rooms
             .Include(r => r.Hostel)
             .Include(r => r.Beds)
             .ThenInclude(b => b.Student)
+            .Include(r => r.RoomImages)
             .FirstOrDefault(r => r.Id == id && r.Hostel!.OwnerId == ownerId);
 
         if (room == null)
@@ -162,6 +164,13 @@ public class RoomController : Controller
             });
         }
 
+        // Collect all extra image file names so the Details view can display every photo.
+        var extraImages = new List<string>();
+        foreach (RoomImage img in room.RoomImages)
+        {
+            extraImages.Add(img.FileName);
+        }
+
         var model = new RoomDetailsViewModel
         {
             Id = room.Id,
@@ -169,6 +178,9 @@ public class RoomController : Controller
             HostelName = room.Hostel!.Name,
             RoomNumber = room.RoomNumber,
             ImageFileName = room.ImageFileName,
+            ExtraImages = extraImages,
+            PricePerBed = room.PricePerBed,
+            HasAttachedBathroom = room.HasAttachedBathroom,
             TotalBeds = totalBeds,
             FilledBeds = filledBeds,
             EmptyBeds = emptyBeds,
@@ -220,6 +232,12 @@ public class RoomController : Controller
 
         model.HostelName = hostel.Name;
 
+        // First (main) room image is mandatory.
+        if (model.MainPhoto == null || model.MainPhoto.Length == 0)
+        {
+            ModelState.AddModelError(nameof(model.MainPhoto), "Please upload the main room photo.");
+        }
+
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -237,19 +255,60 @@ public class RoomController : Controller
             return View(model);
         }
 
-        string? imageFileName = SaveRoomPhoto(model.Photo, out string? photoError);
-        if (photoError != null)
+        // Save the mandatory main image first.
+        string? mainImageFileName = SaveRoomPhoto(model.MainPhoto, out string? mainPhotoError);
+        if (mainPhotoError != null || string.IsNullOrEmpty(mainImageFileName))
         {
-            ModelState.AddModelError(nameof(model.Photo), photoError);
+            ModelState.AddModelError(nameof(model.MainPhoto), mainPhotoError ?? "Please upload the main room photo.");
             return View(model);
+        }
+
+        // Validate and save any optional extra images; clean up saved files if any file fails validation.
+        var savedExtraFileNames = new List<string>();
+        if (model.ExtraPhotos != null)
+        {
+            foreach (IFormFile extraFile in model.ExtraPhotos)
+            {
+                if (extraFile.Length == 0)
+                {
+                    continue;
+                }
+
+                string? extraFileName = SaveRoomPhoto(extraFile, out string? extraError);
+                if (extraError != null || string.IsNullOrEmpty(extraFileName))
+                {
+                    // Clean up files already written during this failed request.
+                    DeleteRoomPhoto(mainImageFileName);
+                    foreach (string savedName in savedExtraFileNames)
+                    {
+                        DeleteRoomPhoto(savedName);
+                    }
+
+                    ModelState.AddModelError(nameof(model.ExtraPhotos), extraError ?? "One of the extra photos is invalid.");
+                    return View(model);
+                }
+
+                savedExtraFileNames.Add(extraFileName);
+            }
         }
 
         var room = new Room
         {
             HostelId = hostel.Id,
             RoomNumber = roomNumber,
-            ImageFileName = imageFileName
+            ImageFileName = mainImageFileName,
+            PricePerBed = model.PricePerBed,
+            HasAttachedBathroom = model.HasAttachedBathroom
         };
+
+        // Link each saved extra image to the RoomImages table.
+        foreach (string extraName in savedExtraFileNames)
+        {
+            room.RoomImages.Add(new RoomImage
+            {
+                FileName = extraName
+            });
+        }
 
         // Automatically create Bed 1 to Bed N inside the new room.
         for (int i = 1; i <= model.NumberOfBeds; i++)
@@ -289,6 +348,8 @@ public class RoomController : Controller
             HostelId = room.HostelId,
             HostelName = room.Hostel!.Name,
             RoomNumber = room.RoomNumber,
+            PricePerBed = room.PricePerBed,
+            HasAttachedBathroom = room.HasAttachedBathroom,
             ExistingImageFileName = room.ImageFileName
         };
 
@@ -331,7 +392,7 @@ public class RoomController : Controller
             return View(model);
         }
 
-        // If the owner uploaded a new photo, validate and replace the old file (Section 12.10).
+        // If the owner uploaded a new main photo, validate and replace the old file.
         if (model.Photo != null && model.Photo.Length > 0)
         {
             string? newFileName = SaveRoomPhoto(model.Photo, out string? photoError);
@@ -346,6 +407,8 @@ public class RoomController : Controller
         }
 
         room.RoomNumber = roomNumber;
+        room.PricePerBed = model.PricePerBed;
+        room.HasAttachedBathroom = model.HasAttachedBathroom;
         _context.SaveChanges();
 
         TempData["Success"] = $"Room \"{room.RoomNumber}\" was updated.";
@@ -378,8 +441,10 @@ public class RoomController : Controller
     {
         string ownerId = GetOwnerId();
 
+        // Include RoomImages so we can delete extra image rows and files when deleting the room.
         Room? room = _context.Rooms
             .Include(r => r.Hostel)
+            .Include(r => r.RoomImages)
             .FirstOrDefault(r => r.Id == id && r.Hostel!.OwnerId == ownerId);
 
         if (room == null)
@@ -395,15 +460,31 @@ public class RoomController : Controller
             return RedirectToAction("Index", new { hostelId = room.HostelId });
         }
 
-        string? oldImage = room.ImageFileName;
+        string? mainImage = room.ImageFileName;
+        var extraImageFiles = new List<string>();
+        foreach (RoomImage img in room.RoomImages)
+        {
+            extraImageFiles.Add(img.FileName);
+        }
+
         int hostelId = room.HostelId;
         string roomNumber = room.RoomNumber;
+
+        // Remove child RoomImages rows first (Restrict delete), then remove the Room row.
+        if (room.RoomImages.Count > 0)
+        {
+            _context.RoomImages.RemoveRange(room.RoomImages);
+        }
 
         _context.Rooms.Remove(room);
         _context.SaveChanges();
 
-        // Remove the room's photo from disk after successful delete (Section 12.10).
-        DeleteRoomPhoto(oldImage);
+        // Delete the main photo and all extra photos from disk after the database delete succeeds.
+        DeleteRoomPhoto(mainImage);
+        foreach (string extraFile in extraImageFiles)
+        {
+            DeleteRoomPhoto(extraFile);
+        }
 
         TempData["Success"] = $"Room \"{roomNumber}\" was deleted.";
         return RedirectToAction("Index", new { hostelId });

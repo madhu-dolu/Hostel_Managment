@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HostelManager.Models.ViewModels;
 
-// Form fields for creating a room: asks ONLY for Room number, Number of beds, and optional photo (BR28).
+// Form fields for creating a room: room number, beds, price, bathroom type,
+// one mandatory main photo, and optional extra photos.
 public class RoomCreateViewModel
 {
     public int HostelId { get; set; }
@@ -18,7 +19,22 @@ public class RoomCreateViewModel
     [Display(Name = "Number of Beds")]
     public int NumberOfBeds { get; set; } = 1;
 
-    // Optional room photo (BR27, Section 12.8).
-    [Display(Name = "Room Photo (Optional)")]
-    public IFormFile? Photo { get; set; }
+    // Price of 1 bed in this room (0 or more).
+    [Required(ErrorMessage = "Price per bed is required.")]
+    [Range(0, 1000000, ErrorMessage = "Price per bed must be 0 or more.")]
+    [Display(Name = "Price Per Bed")]
+    public decimal PricePerBed { get; set; }
+
+    // Checked = attached bathroom, unchecked = shared bathroom.
+    [Display(Name = "Attached Bathroom")]
+    public bool HasAttachedBathroom { get; set; }
+
+    // First (main) room photo — mandatory when creating a room.
+    [Required(ErrorMessage = "Please upload the main room photo.")]
+    [Display(Name = "Main Room Photo (Required)")]
+    public IFormFile? MainPhoto { get; set; }
+
+    // Additional room photos — optional, owner can select multiple files.
+    [Display(Name = "Extra Room Photos (Optional)")]
+    public List<IFormFile>? ExtraPhotos { get; set; }
 }

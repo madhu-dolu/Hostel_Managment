@@ -82,6 +82,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+
+
 app.UseHttpsRedirection();
 // Serve static files (CSS, JS, Bootstrap) before authorization so Login/Register pages are styled.
 app.UseStaticFiles();

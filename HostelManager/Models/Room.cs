@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HostelManager.Models;
 
@@ -16,11 +17,25 @@ public class Room
     [Required]
     public int HostelId { get; set; }
 
-    // Optional saved file name of the room photo in wwwroot/uploads/rooms (BR27, 12.9).
+    // Saved file name of the main (first) room photo in wwwroot/uploads/rooms.
     [StringLength(300)]
     public string? ImageFileName { get; set; }
+
+    // Price of 1 bed in this room (must be 0 or more).
+    [Required(ErrorMessage = "Price per bed is required.")]
+    [Column(TypeName = "decimal(10,2)")]
+    [Range(0, 1000000, ErrorMessage = "Price per bed must be 0 or more.")]
+    [Display(Name = "Price Per Bed")]
+    public decimal PricePerBed { get; set; }
+
+    // True = attached bathroom, false = shared bathroom.
+    [Display(Name = "Attached Bathroom")]
+    public bool HasAttachedBathroom { get; set; }
 
     // Navigation properties for EF Core Include().
     public Hostel? Hostel { get; set; }
     public List<Bed> Beds { get; set; } = new();
+
+    // Extra photos for this room (one Room has many RoomImages).
+    public List<RoomImage> RoomImages { get; set; } = new();
 }

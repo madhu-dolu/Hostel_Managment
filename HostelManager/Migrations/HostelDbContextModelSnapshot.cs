@@ -87,19 +87,42 @@ namespace HostelManager.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AccountHolderName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("ProfilePhotoFileName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("UpiId")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("UpiQrFileName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<bool>("WhatsAppSameAsPhone")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -195,12 +218,18 @@ namespace HostelManager.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("HasAttachedBathroom")
+                        .HasColumnType("bit");
+
                     b.Property<int>("HostelId")
                         .HasColumnType("int");
 
                     b.Property<string>("ImageFileName")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("PricePerBed")
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("RoomNumber")
                         .IsRequired()
@@ -213,6 +242,29 @@ namespace HostelManager.Migrations
                         .IsUnique();
 
                     b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.RoomImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.ToTable("RoomImages");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Student", b =>
@@ -526,6 +578,17 @@ namespace HostelManager.Migrations
                     b.Navigation("Hostel");
                 });
 
+            modelBuilder.Entity("HostelManager.Models.RoomImage", b =>
+                {
+                    b.HasOne("HostelManager.Models.Room", "Room")
+                        .WithMany("RoomImages")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+                });
+
             modelBuilder.Entity("HostelManager.Models.Student", b =>
                 {
                     b.HasOne("HostelManager.Models.Bed", "Bed")
@@ -615,6 +678,8 @@ namespace HostelManager.Migrations
             modelBuilder.Entity("HostelManager.Models.Room", b =>
                 {
                     b.Navigation("Beds");
+
+                    b.Navigation("RoomImages");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Student", b =>

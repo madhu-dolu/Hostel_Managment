@@ -8,6 +8,7 @@
 <div class="card form-card">
     <div class="card-body">
         <form asp-action="Create" method="post" enctype="multipart/form-data" data-disable-on-submit>
+            @Html.AntiForgeryToken()
             <input type="hidden" asp-for="HostelId" />
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
@@ -17,18 +18,40 @@
                     <input asp-for="RoomNumber" class="form-control" placeholder="e.g. 101" />
                     <span asp-validation-for="RoomNumber" class="text-danger"></span>
                 </div>
+
                 <div class="col-12 col-md-6">
                     <label asp-for="NumberOfBeds" class="form-label"></label>
                     <input asp-for="NumberOfBeds" type="number" class="form-control" min="1" max="50" />
                     <div class="form-text">Bed 1 through Bed N will be created automatically.</div>
                     <span asp-validation-for="NumberOfBeds" class="text-danger"></span>
                 </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="PricePerBed" class="form-label"></label>
+                    <input asp-for="PricePerBed" type="number" step="0.01" min="0" class="form-control" placeholder="e.g. 3500" />
+                    <span asp-validation-for="PricePerBed" class="text-danger"></span>
+                </div>
+
+                <div class="col-12 col-md-6 d-flex align-items-center pt-md-4">
+                    <div class="form-check">
+                        <input asp-for="HasAttachedBathroom" class="form-check-input" />
+                        <label asp-for="HasAttachedBathroom" class="form-check-label"></label>
+                    </div>
+                </div>
+
                 <div class="col-12">
-                    <label asp-for="Photo" class="form-label"></label>
-                    <input asp-for="Photo" type="file" accept="image/png,image/jpeg" class="form-control" data-image-preview="#roomPhotoPreview" />
-                    <div class="form-text">Optional. JPG or PNG, up to 5 MB.</div>
-                    <span asp-validation-for="Photo" class="text-danger"></span>
-                    <img id="roomPhotoPreview" src="" alt="Room photo preview" class="image-preview d-none mt-2" />
+                    <label asp-for="MainPhoto" class="form-label"></label>
+                    <input asp-for="MainPhoto" type="file" accept="image/png,image/jpeg" class="form-control" data-image-preview="#roomPhotoPreview" />
+                    <div class="form-text">Required. JPG or PNG, up to 5 MB.</div>
+                    <span asp-validation-for="MainPhoto" class="text-danger"></span>
+                    <img id="roomPhotoPreview" src="" alt="Main room photo preview" class="image-preview d-none mt-2" />
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="ExtraPhotos" class="form-label"></label>
+                    <input asp-for="ExtraPhotos" type="file" multiple accept="image/png,image/jpeg" class="form-control" />
+                    <div class="form-text">Optional. You can select multiple JPG or PNG photos (up to 5 MB each).</div>
+                    <span asp-validation-for="ExtraPhotos" class="text-danger"></span>
                 </div>
             </div>
 

@@ -70,18 +70,12 @@
                     <a class="editorial-nav-link @(controller == "Reminder" ? "active" : "")" asp-controller="Reminder" asp-action="Index">
                         <i class="bi bi-bell" aria-hidden="true"></i> Reminders
                     </a>
-                    <a class="editorial-nav-link @(controller == "OwnerProfile" ? "active" : "")" asp-controller="OwnerProfile" asp-action="Index">
-                        <i class="bi bi-person" aria-hidden="true"></i> Profile
-                    </a>
                 </nav>
             </div>
 
             <div class="d-flex align-items-center gap-2">
-                <span class="user-pill d-none d-md-inline-flex">
+                <a class="user-pill text-decoration-none d-none d-md-inline-flex" asp-controller="OwnerProfile" asp-action="Index">
                     <i class="bi bi-person-circle" aria-hidden="true"></i> @displayLabel (Owner)
-                </span>
-                <a class="btn btn-primary btn-sm d-none d-sm-inline-flex" asp-controller="Hostel" asp-action="Create">
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Hostel
                 </a>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-none d-lg-inline">
                     @Html.AntiForgeryToken()
@@ -101,9 +95,9 @@
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column">
-            <div class="user-pill mb-3 align-self-start">
+            <a class="user-pill text-decoration-none mb-3 align-self-start" asp-controller="OwnerProfile" asp-action="Index">
                 <i class="bi bi-person-circle" aria-hidden="true"></i> @displayLabel (Owner)
-            </div>
+            </a>
             <nav class="flex-grow-1">
                 <a class="nav-link-mobile @(controller == "Dashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="Index">
                     <i class="bi bi-house" aria-hidden="true"></i> Dashboard
@@ -123,9 +117,6 @@
                 </a>
                 <a class="nav-link-mobile @(controller == "Reminder" ? "active" : "")" asp-controller="Reminder" asp-action="Index">
                     <i class="bi bi-bell" aria-hidden="true"></i> Reminders
-                </a>
-                <a class="nav-link-mobile @(controller == "OwnerProfile" ? "active" : "")" asp-controller="OwnerProfile" asp-action="Index">
-                    <i class="bi bi-person" aria-hidden="true"></i> Profile
                 </a>
                 <a class="nav-link-mobile @(controller == "Account" && action == "ChangePassword" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">
                     <i class="bi bi-key" aria-hidden="true"></i> Change Password
