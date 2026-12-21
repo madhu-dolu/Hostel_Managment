@@ -1,57 +1,166 @@
 @model HostelManager.Models.ViewModels.HostelViewModel
 @{
-    ViewData["Title"] = "Create Hostel";
+    ViewData["Title"] = "Add Hostel";
 }
 
-<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Create hostel", Subtitle = "Add a new hostel to your account" }' />
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Add a new hostel", Subtitle = "Fill in your hostel details, select facilities, and upload 1 to 6 photos." }' />
 
-<div class="card form-card">
-    <div class="card-body">
-        <form asp-action="Create" method="post" enctype="multipart/form-data" data-disable-on-submit>
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="card hostel-form-shell">
+    <div class="card-body p-3 p-md-4">
+        <form asp-action="Create" method="post" enctype="multipart/form-data" data-disable-on-submit data-warn-unsaved>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4" role="alert"></div>
 
-            <div class="row g-3">
-                <div class="col-12">
-                    <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" placeholder="e.g. Sunshine Hostel" />
-                    <span asp-validation-for="Name" class="text-danger"></span>
+            <!-- Section 1: Basic Hostel Information -->
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-building" aria-hidden="true"></i>
+                    1. Basic Hostel Information
+                </h2>
+                <p class="hostel-form-section-desc">Core details students and wardens use to identify your property.</p>
+
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="e.g. Greenfield Student Residency" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="WardenName" class="form-label"></label>
+                        <input asp-for="WardenName" class="form-control" placeholder="e.g. Mr. Anand Kumar" />
+                        <span asp-validation-for="WardenName" class="text-danger small"></span>
+                    </div>
                 </div>
-                <div class="col-12">
-                    <label asp-for="Address" class="form-label"></label>
-                    <textarea asp-for="Address" class="form-control" rows="2"></textarea>
-                    <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <!-- Section 2: Hostel Type -->
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    2. Hostel Type
+                </h2>
+                <p class="hostel-form-section-desc">Select who this hostel accommodates.</p>
+
+                <div class="row g-2">
+                    @foreach (string typeOption in HostelManager.Models.ViewModels.HostelViewModel.HostelTypeOptions)
+                    {
+                        string inputId = "hostelType_" + typeOption.Replace(" ", "_").Replace("-", "_");
+                        bool isChecked = Model.HostelType == typeOption;
+                        <div class="col-12 col-sm-4">
+                            <label class="hostel-choice-card" for="@inputId">
+                                <input type="radio"
+                                       id="@inputId"
+                                       name="HostelType"
+                                       value="@typeOption"
+                                       class="form-check-input me-2"
+                                       checked="@(isChecked ? "checked" : null)" />
+                                <span class="fw-semibold">@typeOption</span>
+                            </label>
+                        </div>
+                    }
                 </div>
-                <div class="col-12">
-                    <label asp-for="WardenName" class="form-label"></label>
-                    <input asp-for="WardenName" class="form-control" />
-                    <span asp-validation-for="WardenName" class="text-danger"></span>
+                <span asp-validation-for="HostelType" class="text-danger small d-block mt-2"></span>
+            </div>
+
+            <!-- Section 3: Facilities Available -->
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-check2-square" aria-hidden="true"></i>
+                    3. Facilities Available
+                </h2>
+                <p class="hostel-form-section-desc">Choose all facilities provided at this hostel.</p>
+
+                <div class="row g-2">
+                    @foreach (string facility in HostelManager.Models.ViewModels.HostelViewModel.FacilityOptions)
+                    {
+                        string facId = "fac_" + System.Text.RegularExpressions.Regex.Replace(facility, "[^a-zA-Z0-9]", "_");
+                        bool isChecked = Model.SelectedFacilities.Contains(facility, StringComparer.OrdinalIgnoreCase);
+                        <div class="col-6 col-md-4">
+                            <label class="hostel-facility-check" for="@facId">
+                                <input type="checkbox"
+                                       id="@facId"
+                                       name="SelectedFacilities"
+                                       value="@facility"
+                                       class="form-check-input me-2"
+                                       checked="@(isChecked ? "checked" : null)" />
+                                <span>@facility</span>
+                            </label>
+                        </div>
+                    }
                 </div>
-                <div class="col-12">
-                    <label asp-for="Description" class="form-label"></label>
-                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Tell students about your hostel, nearby colleges, or facilities..."></textarea>
-                    <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <!-- Section 4: Hostel Photos -->
+            <div class="hostel-form-section" data-hostel-upload-root data-max-images="6" data-mode="create">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+                    <h2 class="hostel-form-section-title mb-0">
+                        <i class="bi bi-images" aria-hidden="true"></i>
+                        4. Hostel Photos
+                    </h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="status-badge status-badge--warning" data-hostel-image-count>0 / 6</span>
+                        <label for="hostelImagesInput" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Photo
+                        </label>
+                    </div>
                 </div>
-                <div class="col-12">
-                    <label asp-for="Amenities" class="form-label"></label>
-                    <input asp-for="Amenities" class="form-control" placeholder="e.g. Wi-Fi, Laundry, Meals, CCTV, Parking" />
-                    <div class="form-text">Separate amenities with commas.</div>
-                    <span asp-validation-for="Amenities" class="text-danger"></span>
-                </div>
-                <div class="col-12">
-                    <label asp-for="HouseRules" class="form-label"></label>
-                    <textarea asp-for="HouseRules" class="form-control" rows="2" placeholder="e.g. Gate closes at 10:30 PM, No loud music after 11 PM"></textarea>
-                    <span asp-validation-for="HouseRules" class="text-danger"></span>
-                </div>
-                <div class="col-12">
-                    <label class="form-label">Hostel Photos (Optional)</label>
-                    <input type="file" name="images" multiple accept=".jpg,.jpeg,.png" class="form-control" />
-                    <div class="form-text">Up to 6 photos (.jpg, .jpeg, .png, max 5 MB each).</div>
+                <p class="hostel-form-section-desc">Upload 1 to 6 photos (.jpg, .jpeg, .png, .webp, max 5 MB each). Large images are automatically optimized before upload.</p>
+
+                <label for="hostelImagesInput" class="hostel-upload-zone" data-hostel-dropzone>
+                    <span class="hostel-upload-icon">
+                        <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+                    </span>
+                    <span class="fw-semibold mb-1">Click to choose photos or drag &amp; drop here</span>
+                    <span class="small text-muted">First photo is Main Photo by default — click "Set as Main" on any photo to change</span>
+                    <input id="hostelImagesInput"
+                           type="file"
+                           name="images"
+                           multiple
+                           accept=".jpg,.jpeg,.png,.webp"
+                           class="visually-hidden"
+                           data-hostel-file-input />
+                </label>
+
+                <input type="hidden" name="mainImageIndex" value="0" data-hostel-main-index />
+
+                <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" data-hostel-image-error></div>
+                @Html.ValidationMessage("images", null, new { @class = "text-danger small d-block mt-2" })
+
+                <div class="hostel-preview-grid mt-3" data-hostel-preview-grid></div>
+            </div>
+
+            <!-- Section 5: Address and Other Details -->
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    5. Address and Other Details
+                </h2>
+                <p class="hostel-form-section-desc">Location, overview, and rules shown to students.</p>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label"></label>
+                        <textarea asp-for="Address" class="form-control" rows="2" placeholder="Street, landmark, area, and city"></textarea>
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe nearby colleges, transit access, or room atmosphere..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="HouseRules" class="form-label"></label>
+                        <textarea asp-for="HouseRules" class="form-control" rows="2" placeholder="e.g. Gate closes at 10:30 PM, Visitors in lobby only"></textarea>
+                        <span asp-validation-for="HouseRules" class="text-danger small"></span>
+                    </div>
                 </div>
             </div>
 
             <div class="form-actions-sticky">
                 <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+                    Save Hostel
+                </button>
             </div>
         </form>
     </div>

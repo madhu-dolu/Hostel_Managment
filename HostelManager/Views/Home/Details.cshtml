@@ -23,10 +23,14 @@
         <div class="p-3 p-md-4">
             <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
                 <div>
-                    <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <span class="bm-rating-pill">
                             <i class="bi bi-star-fill" aria-hidden="true"></i> @Model.RatingText
                         </span>
+                        @if (!string.IsNullOrWhiteSpace(Model.HostelType))
+                        {
+                            <span class="bm-badge-soft">@Model.HostelType</span>
+                        }
                         <span class="text-muted small">Managed by <strong>@Model.OwnerDisplayName</strong></span>
                     </div>
                     <h1 class="bm-heading mb-2">@Model.Name</h1>
@@ -116,7 +120,7 @@
             @if (Model.Amenities.Count > 0)
             {
                 <div class="mb-4">
-                    <h2 class="h4 bm-heading mb-2">Amenities</h2>
+                    <h2 class="h4 bm-heading mb-2">Facilities Available</h2>
                     <div class="d-flex flex-wrap gap-2">
                         @foreach (string amenity in Model.Amenities)
                         {

@@ -6,6 +6,7 @@ public class BrowseHostelDetailsViewModel
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
+    public string? HostelType { get; set; }
     public string OwnerDisplayName { get; set; } = string.Empty;
     public string? WhatsAppUrl { get; set; }
     public string RatingText { get; set; } = "New";

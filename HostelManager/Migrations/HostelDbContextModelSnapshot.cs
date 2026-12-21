@@ -65,6 +65,10 @@ namespace HostelManager.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("HostelType")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("HouseRules")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");

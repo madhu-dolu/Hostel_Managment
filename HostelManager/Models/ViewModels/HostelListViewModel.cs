@@ -7,6 +7,8 @@ public class HostelListViewModel
     public string Name { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public string WardenName { get; set; } = string.Empty;
+    public string? HostelType { get; set; }
+    public string? CoverImageFileName { get; set; }
 
     public int RoomCount { get; set; }
     public int BedCount { get; set; }

@@ -111,6 +111,7 @@ public class HomeController : Controller
                 Id = hostel.Id,
                 Name = hostel.Name,
                 Address = hostel.Address,
+                HostelType = hostel.HostelType,
                 ImageFileNames = orderedImages,
                 StartingRent = startingRent,
                 RatingText = "New" // No reviews table exists yet (BR38).
@@ -182,6 +183,7 @@ public class HomeController : Controller
             Id = hostel.Id,
             Name = hostel.Name,
             Address = hostel.Address,
+            HostelType = hostel.HostelType,
             OwnerDisplayName = ownerProfile?.DisplayName ?? "Hostel Owner",
             WhatsAppUrl = BuildWhatsAppUrl(ownerProfile?.WhatsAppNumber),
             RatingText = "New",
