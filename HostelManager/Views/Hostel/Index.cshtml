@@ -42,11 +42,28 @@ else
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card card-hover h-100">
                     <div class="property-cover-wrap">
-                        <img src="~/images/hostel-default.jpg" alt="@hostel.Name" class="property-cover" loading="lazy" />
+                        @if (!string.IsNullOrEmpty(hostel.CoverImageFileName))
+                        {
+                            <img src="~/uploads/hostels/@hostel.CoverImageFileName"
+                                 data-fallback-src="@Url.Content("~/images/hostel-default.jpg")"
+                                 alt="@hostel.Name"
+                                 class="property-cover"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            <img src="~/images/hostel-default.jpg" alt="@hostel.Name" class="property-cover" loading="lazy" />
+                        }
                         <span class="property-badge-float">@floatBadge</span>
                     </div>
                     <div class="card-body d-flex flex-column">
-                        <h2 class="h4 mb-2 text-break">@hostel.Name</h2>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <h2 class="h4 mb-0 text-break">@hostel.Name</h2>
+                            @if (!string.IsNullOrWhiteSpace(hostel.HostelType))
+                            {
+                                <span class="status-badge status-badge--info">@hostel.HostelType</span>
+                            }
+                        </div>
                         <div class="text-muted small mb-1 text-break">
                             <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@hostel.Address
                         </div>

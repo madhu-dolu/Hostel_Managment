@@ -24,6 +24,10 @@ public class Hostel
     [Display(Name = "Warden Name")]
     public string WardenName { get; set; } = string.Empty;
 
+    [StringLength(30)]
+    [Display(Name = "Hostel Type")]
+    public string? HostelType { get; set; }
+
     // Optional details shown on Home/Details (Step 5).
     [StringLength(1000)]
     public string? Description { get; set; }

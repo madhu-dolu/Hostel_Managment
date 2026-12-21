@@ -2,51 +2,176 @@
 @{
     ViewData["Title"] = "Edit Hostel";
     var currentImages = ViewBag.CurrentImages as List<HostelManager.Models.HostelImage> ?? new List<HostelManager.Models.HostelImage>();
+    int firstImageId = currentImages.Count > 0 ? currentImages[0].Id : 0;
 }
 
-<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Edit hostel", Subtitle = "Update hostel details" }' />
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Edit hostel", Subtitle = "Update hostel details, facilities, and photos" }' />
 
-<div class="card form-card">
-    <div class="card-body">
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" data-disable-on-submit>
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<div class="card hostel-form-shell">
+    <div class="card-body p-3 p-md-4">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" data-disable-on-submit data-warn-unsaved>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
 
-            <div class="row g-3">
-                <div class="col-12">
-                    <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" />
-                    <span asp-validation-for="Name" class="text-danger"></span>
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-building" aria-hidden="true"></i>
+                    1. Basic Hostel Information
+                </h2>
+                <div class="row g-3 mt-1">
+                    <div class="col-12 col-md-6">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label asp-for="WardenName" class="form-label"></label>
+                        <input asp-for="WardenName" class="form-control" />
+                        <span asp-validation-for="WardenName" class="text-danger small"></span>
+                    </div>
                 </div>
-                <div class="col-12">
-                    <label asp-for="Address" class="form-label"></label>
-                    <textarea asp-for="Address" class="form-control" rows="2"></textarea>
-                    <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    2. Hostel Type
+                </h2>
+                <div class="row g-2 mt-1">
+                    @foreach (string typeOption in HostelManager.Models.ViewModels.HostelViewModel.HostelTypeOptions)
+                    {
+                        string inputId = "editHostelType_" + typeOption.Replace(" ", "_").Replace("-", "_");
+                        bool isChecked = Model.HostelType == typeOption;
+                        <div class="col-12 col-sm-4">
+                            <label class="hostel-choice-card" for="@inputId">
+                                <input type="radio"
+                                       id="@inputId"
+                                       name="HostelType"
+                                       value="@typeOption"
+                                       class="form-check-input me-2"
+                                       checked="@(isChecked ? "checked" : null)" />
+                                <span class="fw-semibold">@typeOption</span>
+                            </label>
+                        </div>
+                    }
                 </div>
-                <div class="col-12">
-                    <label asp-for="WardenName" class="form-label"></label>
-                    <input asp-for="WardenName" class="form-control" />
-                    <span asp-validation-for="WardenName" class="text-danger"></span>
+                <span asp-validation-for="HostelType" class="text-danger small d-block mt-2"></span>
+            </div>
+
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-check2-square" aria-hidden="true"></i>
+                    3. Facilities Available
+                </h2>
+                <div class="row g-2 mt-1">
+                    @foreach (string facility in HostelManager.Models.ViewModels.HostelViewModel.FacilityOptions)
+                    {
+                        string facId = "edit_fac_" + System.Text.RegularExpressions.Regex.Replace(facility, "[^a-zA-Z0-9]", "_");
+                        bool isChecked = Model.SelectedFacilities.Contains(facility, StringComparer.OrdinalIgnoreCase);
+                        <div class="col-6 col-md-4">
+                            <label class="hostel-facility-check" for="@facId">
+                                <input type="checkbox"
+                                       id="@facId"
+                                       name="SelectedFacilities"
+                                       value="@facility"
+                                       class="form-check-input me-2"
+                                       checked="@(isChecked ? "checked" : null)" />
+                                <span>@facility</span>
+                            </label>
+                        </div>
+                    }
                 </div>
-                <div class="col-12">
-                    <label asp-for="Description" class="form-label"></label>
-                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-                    <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="hostel-form-section" data-hostel-upload-root data-max-images="6" data-mode="edit">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <h2 class="hostel-form-section-title mb-0">
+                        <i class="bi bi-images" aria-hidden="true"></i>
+                        4. Hostel Photos
+                    </h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="status-badge status-badge--success" data-hostel-image-count>@currentImages.Count / 6</span>
+                        <label for="hostelEditImagesInput" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Photo
+                        </label>
+                    </div>
                 </div>
-                <div class="col-12">
-                    <label asp-for="Amenities" class="form-label"></label>
-                    <input asp-for="Amenities" class="form-control" placeholder="e.g. Wi-Fi, Laundry, Meals, CCTV" />
-                    <div class="form-text">Separate amenities with commas.</div>
-                    <span asp-validation-for="Amenities" class="text-danger"></span>
-                </div>
-                <div class="col-12">
-                    <label asp-for="HouseRules" class="form-label"></label>
-                    <textarea asp-for="HouseRules" class="form-control" rows="2"></textarea>
-                    <span asp-validation-for="HouseRules" class="text-danger"></span>
-                </div>
-                <div class="col-12">
-                    <label class="form-label">Add More Photos (Optional)</label>
-                    <input type="file" name="images" multiple accept=".jpg,.jpeg,.png" class="form-control" />
-                    <div class="form-text">Up to 6 photos total (.jpg, .jpeg, .png, max 5 MB each). Currently @currentImages.Count / 6 uploaded.</div>
+                <p class="hostel-form-section-desc">Mark photos with &times; to remove on Save, click "Set as Main" to change Main Photo, or add up to 6 total.</p>
+
+                @if (currentImages.Count > 0)
+                {
+                    <div class="hostel-preview-grid mb-3">
+                        @for (int idx = 0; idx < currentImages.Count; idx++)
+                        {
+                            var img = currentImages[idx];
+                            bool isMain = idx == 0;
+                            <div class="hostel-preview-item @(isMain ? "hostel-preview-item--main" : "")"
+                                 data-existing-image-card
+                                 data-image-id="@img.Id">
+                                <img src="~/uploads/hostels/@img.ImagePath"
+                                     data-fallback-src="@Url.Content("~/images/hostel-default.jpg")"
+                                     alt="Hostel photo"
+                                     loading="lazy" />
+                                <button type="button" class="hostel-preview-remove" data-mark-existing-remove aria-label="Mark photo for removal">
+                                    <i class="bi bi-x" aria-hidden="true"></i>
+                                </button>
+                                <span class="hostel-preview-badge @(isMain ? "" : "d-none")" data-main-badge>Main Photo</span>
+                                <button type="button" class="hostel-set-main-btn @(isMain ? "d-none" : "")" data-set-main-existing="@img.Id">Set as Main</button>
+                                <div class="hostel-preview-undo d-none">
+                                    <button type="button" class="btn btn-light btn-sm" data-undo-existing-remove>Undo</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div data-hostel-deleted-inputs></div>
+                }
+
+                <input type="hidden"
+                       name="mainImageTarget"
+                       value="@(firstImageId > 0 ? $"existing:{firstImageId}" : "")"
+                       data-hostel-main-target />
+
+                <label for="hostelEditImagesInput" class="hostel-upload-zone" data-hostel-dropzone>
+                    <span class="hostel-upload-icon">
+                        <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+                    </span>
+                    <span class="fw-semibold mb-1">Add more photos or drag &amp; drop here</span>
+                    <span class="small text-muted">JPG, JPEG, PNG, WEBP (max 5 MB each). Changes apply when you save.</span>
+                    <input id="hostelEditImagesInput"
+                           type="file"
+                           name="images"
+                           multiple
+                           accept=".jpg,.jpeg,.png,.webp"
+                           class="visually-hidden"
+                           data-hostel-file-input />
+                </label>
+
+                <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" data-hostel-image-error></div>
+                @Html.ValidationMessage("images", null, new { @class = "text-danger small d-block mt-2" })
+
+                <div class="hostel-preview-grid mt-3" data-hostel-preview-grid></div>
+            </div>
+
+            <div class="hostel-form-section">
+                <h2 class="hostel-form-section-title">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                    5. Address and Other Details
+                </h2>
+                <div class="row g-3 mt-1">
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label"></label>
+                        <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="HouseRules" class="form-label"></label>
+                        <textarea asp-for="HouseRules" class="form-control" rows="2"></textarea>
+                        <span asp-validation-for="HouseRules" class="text-danger small"></span>
+                    </div>
                 </div>
             </div>
 
@@ -57,31 +182,6 @@
         </form>
     </div>
 </div>
-
-@if (currentImages.Count > 0)
-{
-    <div class="card form-card mt-4">
-        <div class="card-body">
-            <h2 class="h5 mb-3">Current Photos (@currentImages.Count / 6)</h2>
-            <div class="row g-3">
-                @foreach (var img in currentImages)
-                {
-                    <div class="col-6 col-md-4">
-                        <div class="card h-100">
-                            <img src="~/uploads/hostels/@img.ImagePath" alt="Hostel photo" class="property-cover" loading="lazy" />
-                            <div class="card-body p-2">
-                                <form asp-action="DeleteImage" asp-route-id="@img.Id" method="post" data-disable-on-submit>
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Delete</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

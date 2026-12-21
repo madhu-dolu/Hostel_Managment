@@ -19,6 +19,7 @@
             {
                 <div class="carousel-item @(i == 0 ? "active" : "")">
                     <img src="~/uploads/hostels/@Model.ImageFileNames[i]"
+                         data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
                          alt="@Model.Name photo @(i + 1)"
                          class="bm-slider-img"
                          loading="lazy" />
@@ -36,6 +37,7 @@
 else if (Model.ImageFileNames.Count == 1)
 {
     <img src="~/uploads/hostels/@Model.ImageFileNames[0]"
+         data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
          alt="@Model.Name"
          class="bm-slider-img"
          loading="lazy" />

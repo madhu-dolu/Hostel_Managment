@@ -55,6 +55,13 @@
                                 </span>
                             </div>
 
+                            @if (!string.IsNullOrWhiteSpace(hostel.HostelType))
+                            {
+                                <div class="mb-2">
+                                    <span class="bm-badge-soft">@hostel.HostelType</span>
+                                </div>
+                            }
+
                             <div class="text-muted small mb-3 text-break">
                                 <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@hostel.Address
                             </div>
