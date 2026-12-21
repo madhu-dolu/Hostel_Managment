@@ -176,8 +176,9 @@ public class HostelController : Controller
     }
 
     // Saves validated hostel photos to wwwroot/uploads/hostels with GUID names and returns the created HostelImage entities.
-    private List<HostelImage> SaveHostelImages(List<IFormFile> files, Hostel hostel, int startingOrder)
+    private List<HostelImage> SaveHostelImages(List<IFormFile> files, Hostel hostel, int startingOrder, out string? saveError)
     {
+        saveError = null;
         var createdImages = new List<HostelImage>();
         if (files.Count == 0)
         {
@@ -185,31 +186,44 @@ public class HostelController : Controller
         }
 
         string folder = Path.Combine(_env.WebRootPath, "uploads", "hostels");
-        Directory.CreateDirectory(folder);
 
-        int nextOrder = startingOrder;
-        foreach (IFormFile file in files)
+        try
         {
-            string extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            // Store ONLY the GUID file name, never a folder path (Rule 12.5, BR37).
-            string fileName = Guid.NewGuid().ToString() + extension;
-            string fullPath = Path.Combine(folder, fileName);
+            Directory.CreateDirectory(folder);
 
-            using (var stream = new FileStream(fullPath, FileMode.Create))
+            int nextOrder = startingOrder;
+            foreach (IFormFile file in files)
             {
-                file.CopyTo(stream);
+                string extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+                // Store ONLY the GUID file name, never a folder path (Rule 12.5, BR37).
+                string fileName = Guid.NewGuid().ToString() + extension;
+                string fullPath = Path.Combine(folder, fileName);
+
+                using (var stream = new FileStream(fullPath, FileMode.Create))
+                {
+                    file.CopyTo(stream);
+                }
+
+                var imgEntity = new HostelImage
+                {
+                    ImagePath = fileName,
+                    DisplayOrder = nextOrder,
+                    UploadedAt = DateTime.UtcNow
+                };
+
+                createdImages.Add(imgEntity);
+                hostel.Images.Add(imgEntity);
+                nextOrder++;
             }
-
-            var imgEntity = new HostelImage
+        }
+        catch (Exception)
+        {
+            foreach (HostelImage img in createdImages)
             {
-                ImagePath = fileName,
-                DisplayOrder = nextOrder,
-                UploadedAt = DateTime.UtcNow
-            };
-
-            createdImages.Add(imgEntity);
-            hostel.Images.Add(imgEntity);
-            nextOrder++;
+                DeleteHostelImageFile(img.ImagePath);
+            }
+            createdImages.Clear();
+            saveError = "Could not save the uploaded hostel photo(s) on the server. Please try again.";
         }
 
         return createdImages;
@@ -335,7 +349,13 @@ public class HostelController : Controller
             HouseRules = string.IsNullOrWhiteSpace(model.HouseRules) ? null : model.HouseRules.Trim()
         };
 
-        List<HostelImage> savedImages = SaveHostelImages(nonEmptyFiles, hostel, startingOrder: 1);
+        List<HostelImage> savedImages = SaveHostelImages(nonEmptyFiles, hostel, startingOrder: 1, out string? saveError);
+        if (saveError != null)
+        {
+            ModelState.AddModelError("images", saveError);
+            TempData["Error"] = saveError;
+            return View(model);
+        }
 
         // Assign DisplayOrder = 1 to the selected Main Photo, and 2..N to the rest.
         int safeMainIndex = (mainImageIndex >= 0 && mainImageIndex < savedImages.Count) ? mainImageIndex : 0;
@@ -358,13 +378,14 @@ public class HostelController : Controller
             _context.Hostels.Add(hostel);
             _context.SaveChanges();
         }
-        catch
+        catch (Exception)
         {
             foreach (HostelImage img in savedImages)
             {
                 DeleteHostelImageFile(img.ImagePath);
             }
-            throw;
+            ModelState.AddModelError(string.Empty, "Could not save the hostel to the database. Please try again.");
+            return View(model);
         }
 
         TempData["Success"] = $"Hostel \"{hostel.Name}\" was created.";
@@ -473,7 +494,14 @@ public class HostelController : Controller
             return View(model);
         }
 
-        List<HostelImage> newlySavedImages = SaveHostelImages(nonEmptyFiles, hostel, startingOrder: 100);
+        List<HostelImage> newlySavedImages = SaveHostelImages(nonEmptyFiles, hostel, startingOrder: 100, out string? saveError);
+        if (saveError != null)
+        {
+            ModelState.AddModelError("images", saveError);
+            TempData["Error"] = saveError;
+            return View(model);
+        }
+
         List<string> filesToDeleteAfterSave = imagesToDelete.Select(i => i.ImagePath).ToList();
 
         if (imagesToDelete.Count > 0)
@@ -533,14 +561,15 @@ public class HostelController : Controller
         {
             _context.SaveChanges();
         }
-        catch
+        catch (Exception)
         {
             // Keep DB and disk consistent: remove only newly uploaded files if SaveChanges fails.
             foreach (HostelImage img in newlySavedImages)
             {
                 DeleteHostelImageFile(img.ImagePath);
             }
-            throw;
+            ModelState.AddModelError(string.Empty, "Could not update the hostel in the database. Please try again.");
+            return View(model);
         }
 
         // Delete removed physical files only AFTER database commit succeeds.

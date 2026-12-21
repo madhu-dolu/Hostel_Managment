@@ -50,18 +50,47 @@ document.addEventListener("DOMContentLoaded", function () {
         update();
     });
 
-    // 5. Stop double clicks: disable the submit button after a valid submit.
-    //    Usage: <form data-disable-on-submit>
+    // 5. Stop double clicks: disable the submit button only after ALL submit/validation checks pass,
+    //    and auto-restore it if navigation does not happen (e.g. network timeout or bfcache).
     document.querySelectorAll("form[data-disable-on-submit]").forEach(function (form) {
+        var button = form.querySelector("button[type=submit]");
+        if (button && !button.dataset.originalHtml) {
+            button.dataset.originalHtml = button.innerHTML;
+        }
+
         form.addEventListener("submit", function (event) {
-            if (event.defaultPrevented) { return; }
-            if (window.jQuery && jQuery(form).valid && !jQuery(form).valid()) { return; }
-            var button = form.querySelector("button[type=submit]");
-            if (button) {
+            if (!button) { return; }
+
+            // Wait one tick so all other submit listeners (image count check, jQuery validate, etc.)
+            // finish setting event.defaultPrevented first.
+            setTimeout(function () {
+                if (event.defaultPrevented) { return; }
+                if (typeof form.checkValidity === "function" && !form.checkValidity()) { return; }
+                if (window.jQuery && jQuery(form).valid && !jQuery(form).valid()) { return; }
+
                 button.disabled = true;
                 button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Please wait...';
-            }
+
+                // Safety fallback: if the server takes too long or connection drops, re-enable so user can retry.
+                setTimeout(function () {
+                    if (button.disabled) {
+                        button.disabled = false;
+                        button.innerHTML = button.dataset.originalHtml || "Save";
+                    }
+                }, 20000);
+            }, 0);
         });
+    });
+
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+            document.querySelectorAll("form[data-disable-on-submit] button[type=submit]").forEach(function (button) {
+                button.disabled = false;
+                if (button.dataset.originalHtml) {
+                    button.innerHTML = button.dataset.originalHtml;
+                }
+            });
+        }
     });
 
     // 6. Delete confirmation modal gets its text and URL from the button that opened it
