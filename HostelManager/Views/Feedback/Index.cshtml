@@ -1,0 +1,71 @@
+@model List<HostelManager.Models.Feedback>
+@{
+    ViewData["Title"] = "Hostel Feedback";
+}
+
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="mb-1">Hostel Feedback</h1>
+        <p class="text-muted mb-0">Reviews submitted by students in your hostels. Removed items stay in history but are hidden from public view.</p>
+    </div>
+    <a asp-controller="Complaint" asp-action="Index" class="btn btn-outline-secondary btn-sm">View Complaints</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-star",
+        Message = "No feedback has been submitted for your hostels yet."
+    }' />
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <strong>@(item.Student?.Name ?? "-")</strong>
+                                <span class="text-muted small">&bull; @(item.Hostel?.Name ?? "-")</span>
+                                <span class="text-muted small">&bull; @item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                @if (item.IsHiddenByOwner)
+                                {
+                                    <span class="status-badge status-badge--neutral">Hidden</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-badge--success">Visible</span>
+                                }
+                            </div>
+                            <div class="mb-2">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    <i class="bi @(s <= item.Rating ? "bi-star-fill text-warning" : "bi-star text-muted")" aria-hidden="true"></i>
+                                }
+                                <span class="small text-muted ms-1">(@item.Rating / 5)</span>
+                            </div>
+                            <p class="mb-0 text-break">@item.Comment</p>
+                        </div>
+
+                        @if (!item.IsHiddenByOwner)
+                        {
+                            <div class="flex-shrink-0">
+                                <button type="button"
+                                        class="btn btn-outline-danger btn-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#confirmDeleteModal"
+                                        data-delete-url="@Url.Action("Remove", "Feedback", new { id = item.Id })"
+                                        data-delete-name="this feedback from public view">
+                                    Remove
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

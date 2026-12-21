@@ -147,4 +147,32 @@ public class DashboardController : Controller
 
         return View(student);
     }
+
+    // GET: /Dashboard/MyProfile (Student only, BR7)
+    [Authorize(Roles = "Student")]
+    [HttpGet]
+    public IActionResult MyProfile()
+    {
+        // Always look up the student from the logged-in user's Id, never from the URL (BR7).
+        string userId = GetUserId();
+
+        Student? student = _context.Students
+            .Include(s => s.Hostel)
+            .Include(s => s.Bed)
+            .ThenInclude(b => b!.Room)
+            .FirstOrDefault(s => s.UserId == userId);
+
+        if (student == null)
+        {
+            return NotFound();
+        }
+
+        OwnerProfile? owner = student.Hostel != null
+            ? _context.OwnerProfiles.FirstOrDefault(o => o.UserId == student.Hostel.OwnerId)
+            : null;
+
+        ViewBag.OwnerName = owner?.DisplayName ?? "Hostel Owner";
+        ViewBag.OwnerPhone = owner?.PhoneNumber;
+        return View(student);
+    }
 }

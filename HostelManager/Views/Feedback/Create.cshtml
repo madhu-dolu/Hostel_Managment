@@ -1,0 +1,88 @@
+@model HostelManager.Models.ViewModels.FeedbackCreateViewModel
+@{
+    ViewData["Title"] = "Give Feedback";
+    bool isActive = ViewBag.IsActive is bool b && b;
+    DateTime? nextAllowedDate = ViewBag.NextAllowedDate as DateTime?;
+    string hostelName = ViewBag.HostelName as string ?? "Your Hostel";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Give Feedback", Subtitle = hostelName }' />
+
+@if (!isActive)
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
+        You are marked as left from this hostel, so you cannot post new feedback.
+    </div>
+    <a asp-action="MyFeedback" class="btn btn-outline-secondary">Back to My Feedback</a>
+}
+else if (nextAllowedDate.HasValue)
+{
+    <div class="alert alert-info" role="alert">
+        <i class="bi bi-clock me-2" aria-hidden="true"></i>
+        You can give feedback again on <strong>@nextAllowedDate.Value.ToString("dd MMM yyyy")</strong>.
+    </div>
+    <a asp-action="MyFeedback" class="btn btn-outline-secondary">Back to My Feedback</a>
+}
+else
+{
+    <link rel="stylesheet" href="~/css/feedback.css" asp-append-version="true" />
+    <div class="card form-card">
+        <div class="card-body">
+            <form asp-action="Create" method="post" data-disable-on-submit>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label class="form-label d-block">Rating (select 1 to 5 stars)</label>
+                    <div class="fb-star-picker" role="radiogroup" aria-label="Star rating">
+                        @for (int star = 5; star >= 1; star--)
+                        {
+                            string starId = $"star_{star}";
+                            bool isChecked = Model.Rating == star;
+                            <input type="radio"
+                                   id="@starId"
+                                   name="Rating"
+                                   value="@star"
+                                   required
+                                   data-val="true"
+                                   data-val-required="Please select a star rating from 1 to 5."
+                                   checked="@(isChecked ? "checked" : null)" />
+                            <label for="@starId" title="@star star@(star == 1 ? "" : "s")" aria-label="@star star@(star == 1 ? "" : "s")">
+                                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                            </label>
+                        }
+                    </div>
+                    <div class="small text-muted mt-1" id="ratingSelectedText">
+                        @(Model.Rating.HasValue ? $"Selected: {Model.Rating.Value} / 5 stars" : "Tap a star to rate")
+                    </div>
+                    <span asp-validation-for="Rating" class="text-danger small d-block mt-1"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Comment" class="form-label"></label>
+                    <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Share your honest experience about cleanliness, food, rooms, or management..."></textarea>
+                    <span asp-validation-for="Comment" class="text-danger small"></span>
+                </div>
+
+                <div class="form-actions-sticky">
+                    <a asp-action="MyFeedback" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.fb-star-picker input[type="radio"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                var label = document.getElementById('ratingSelectedText');
+                if (label) {
+                    label.textContent = 'Selected: ' + radio.value + ' / 5 ' + (radio.value === '1' ? 'star' : 'stars');
+                }
+            });
+        });
+    </script>
+}

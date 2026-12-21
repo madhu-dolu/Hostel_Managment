@@ -26,6 +26,8 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Student> Students { get; set; }
     public DbSet<Payment> Payments { get; set; }
     public DbSet<ReminderLog> ReminderLogs { get; set; }
+    public DbSet<Complaint> Complaints { get; set; }
+    public DbSet<Feedback> Feedbacks { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -135,6 +137,32 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .HasOne(p => p.Student)
             .WithMany(s => s.Payments)
             .HasForeignKey(p => p.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // WHY: Restrict delete on Complaints so students/hostels with complaint history cannot be erased.
+        builder.Entity<Complaint>()
+            .HasOne(c => c.Student)
+            .WithMany()
+            .HasForeignKey(c => c.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Complaint>()
+            .HasOne(c => c.Hostel)
+            .WithMany()
+            .HasForeignKey(c => c.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // WHY: Restrict delete on Feedbacks so students/hostels with feedback history cannot be erased.
+        builder.Entity<Feedback>()
+            .HasOne(f => f.Student)
+            .WithMany()
+            .HasForeignKey(f => f.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Feedback>()
+            .HasOne(f => f.Hostel)
+            .WithMany()
+            .HasForeignKey(f => f.HostelId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
