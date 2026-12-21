@@ -218,7 +218,8 @@ else if (isStudent)
 else
 {
     bool isAuthPage = controller == "Account" && (action == "Login" || action == "Register");
-    if (!isAuthPage)
+    bool isLandingPage = controller == "Home" && action == "Index";
+    if (!isAuthPage && !isLandingPage)
     {
         <header class="editorial-navbar">
             <div class="editorial-navbar-inner">

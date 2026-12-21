@@ -1,8 +1,302 @@
+@model List<HostelManager.Models.ViewModels.BrowseHostelCardViewModel>
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Find Student Hostels & PGs";
+    string? search = ViewBag.Search as string;
 }
 
-<div class="text-center mt-4">
-    <h1 class="display-5">Welcome, @ViewBag.DisplayName</h1>
-    <p class="lead text-muted">You are logged into HostelManager.</p>
+<link rel="stylesheet" href="~/css/home-editorial.css" asp-append-version="true" />
+
+<div class="he-page">
+
+    <!-- 1. Minimal Sticky Top Navbar -->
+    <header class="he-navbar">
+        <div class="he-navbar-inner">
+            <a href="#" class="he-brand">
+                <i class="bi bi-house-door" aria-hidden="true"></i>
+                <span>HostelManager</span>
+            </a>
+
+            <nav class="he-nav-links d-none d-md-flex" aria-label="Landing navigation">
+                <a href="#hostels" class="he-nav-link">Browse Hostels</a>
+                <a href="#for-owners" class="he-nav-link">For Owners</a>
+            </nav>
+
+            <div class="d-flex align-items-center gap-2">
+                <a asp-controller="Account" asp-action="Login" class="he-btn-dark">Login</a>
+                <a asp-controller="Account" asp-action="Register" class="he-btn-outline d-none d-sm-inline-flex">List your PG</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. Hero Section -->
+    <section class="he-hero">
+        <div class="he-container w-100">
+            <div class="row align-items-center g-5">
+                <!-- Left Hero Column -->
+                <div class="col-12 col-lg-6">
+                    <span class="he-eyebrow">#1 Student Choice in Hyderabad</span>
+
+                    <h1 class="he-hero-title">Find a hostel that feels ready from day one.</h1>
+
+                    <p class="he-hero-subtitle">
+                        Verified student hostels and PGs across Hyderabad with real photos,
+                        clear monthly rent, and honest resident reviews.
+                    </p>
+
+                    <form asp-controller="Home" asp-action="Index" asp-fragment="hostels" method="get" class="he-search-pill">
+                        <div class="flex-grow-1">
+                            <span class="he-search-label">Location / College</span>
+                            <input type="text"
+                                   name="search"
+                                   value="@search"
+                                   class="he-search-input"
+                                   placeholder="Search for hostels, PGs or colleges in Hyderabad..."
+                                   aria-label="Search hostels by location or college" />
+                        </div>
+                        <button type="submit" class="he-search-btn" aria-label="Search hostels">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                    </form>
+
+                    <div class="he-trust-pills">
+                        <span class="he-trust-pill">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i> Verified photos &amp; listings
+                        </span>
+                        <span class="he-trust-pill">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i> Transparent monthly pricing
+                        </span>
+                        <span class="he-trust-pill">
+                            <i class="bi bi-check2-circle" aria-hidden="true"></i> Honest resident reviews
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Right Hero Photo Collage -->
+                <div class="col-12 col-lg-6">
+                    <div class="he-hero-collage">
+                        <div class="he-collage-card">
+                            <img src="~/images/hero-students-1.jpg"
+                                 data-fallback-src="@Url.Content("~/images/hero-hostel.jpg")"
+                                 alt="Students studying together in a bright hostel common room"
+                                 class="he-collage-img" />
+                            <div class="he-float-pill he-float-pill--tl">
+                                <i class="bi bi-star-fill text-warning" aria-hidden="true"></i>
+                                <div>
+                                    <div>4.9/5</div>
+                                    <div class="small text-muted fw-normal">Satisfied Residents</div>
+                                </div>
+                            </div>
+                            <div class="he-float-pill he-float-pill--bc">
+                                <i class="bi bi-patch-check-fill text-primary" aria-hidden="true"></i>
+                                <span>Verified hostels</span>
+                            </div>
+                            <div class="he-float-pill he-float-pill--mr">
+                                <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
+                                <span>No hidden fees</span>
+                            </div>
+                        </div>
+
+                        <div class="he-collage-card he-collage-card--offset">
+                            <img src="~/images/hero-students-2.jpg"
+                                 data-fallback-src="@Url.Content("~/images/room-default.jpg")"
+                                 alt="Students relaxing in a sunny hostel courtyard"
+                                 class="he-collage-img" />
+                            <div class="he-float-pill he-float-pill--tr">
+                                <i class="bi bi-shield-check text-success" aria-hidden="true"></i>
+                                <div>
+                                    <div>100%</div>
+                                    <div class="small text-muted fw-normal">Safe &amp; Secure</div>
+                                </div>
+                            </div>
+                            <div class="he-float-pill he-float-pill--br">
+                                <span>Fully Furnished</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Hostel List Section -->
+    <section id="hostels" class="he-section">
+        <div class="he-container">
+            <span class="he-eyebrow">
+                <i class="bi bi-buildings" aria-hidden="true"></i> BROWSE HOSTELS
+            </span>
+
+            <h2 class="he-section-title">Spaces built for comfort and focus.</h2>
+            <p class="he-section-subtitle">
+                Verified hostels and PGs near major colleges and IT hubs with transparent pricing.
+            </p>
+
+            @if (Model.Count == 0)
+            {
+                <div class="he-card p-5 text-center">
+                    <i class="bi bi-building fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
+                    <h3 class="h4 mb-2">No hostels found</h3>
+                    <p class="text-muted mb-3">
+                        @(string.IsNullOrWhiteSpace(search) ? "No hostels have been listed yet." : $"No hostels matched \"{search}\".")
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(search))
+                    {
+                        <a asp-controller="Home" asp-action="Index" asp-fragment="hostels" class="he-btn-outline">Show all hostels</a>
+                    }
+                </div>
+            }
+            else
+            {
+                var visibleHostels = Model.Take(6).ToList();
+                <div class="row g-4">
+                    @foreach (var hostel in visibleHostels)
+                    {
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <article class="he-card h-100 d-flex flex-column">
+                                <!-- Card Photo / Multi-Image Carousel -->
+                                <div class="he-card-media">
+                                    <span class="he-rating-pill">
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i> @hostel.RatingText
+                                    </span>
+
+                                    @if (hostel.ImageFileNames.Count >= 2)
+                                    {
+                                        <div id="landing-carousel-@hostel.Id" class="carousel slide" data-bs-ride="false">
+                                            <div class="carousel-indicators">
+                                                @for (int i = 0; i < hostel.ImageFileNames.Count; i++)
+                                                {
+                                                    <button type="button"
+                                                            data-bs-target="#landing-carousel-@hostel.Id"
+                                                            data-bs-slide-to="@i"
+                                                            class="@(i == 0 ? "active" : "")"
+                                                            aria-current="@(i == 0 ? "true" : "false")"
+                                                            aria-label="Slide @(i + 1)"></button>
+                                                }
+                                            </div>
+                                            <div class="carousel-inner">
+                                                @for (int i = 0; i < hostel.ImageFileNames.Count; i++)
+                                                {
+                                                    <div class="carousel-item @(i == 0 ? "active" : "")">
+                                                        <img src="~/uploads/hostels/@hostel.ImageFileNames[i]"
+                                                             data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                                                             alt="@hostel.Name photo @(i + 1)"
+                                                             class="he-carousel-img"
+                                                             loading="lazy" />
+                                                    </div>
+                                                }
+                                            </div>
+                                            <button class="carousel-control-prev" type="button" data-bs-target="#landing-carousel-@hostel.Id" data-bs-slide="prev" aria-label="Previous photo">
+                                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                            </button>
+                                            <button class="carousel-control-next" type="button" data-bs-target="#landing-carousel-@hostel.Id" data-bs-slide="next" aria-label="Next photo">
+                                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                            </button>
+                                        </div>
+                                    }
+                                    else if (hostel.ImageFileNames.Count == 1)
+                                    {
+                                        <img src="~/uploads/hostels/@hostel.ImageFileNames[0]"
+                                             data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                                             alt="@hostel.Name"
+                                             class="he-carousel-img"
+                                             loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <img src="~/images/hostel-placeholder.svg"
+                                             alt="@hostel.Name"
+                                             class="he-carousel-img"
+                                             loading="lazy" />
+                                    }
+                                </div>
+
+                                <!-- Card Details (Privacy: never shows bed/vacancy counts) -->
+                                <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+                                    <h3 class="h5 fw-bold mb-1 text-break">@hostel.Name</h3>
+
+                                    <div class="text-muted small mb-3 text-break">
+                                        <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@hostel.Address
+                                    </div>
+
+                                    <div class="mt-auto">
+                                        <div class="he-price mb-3">
+                                            @if (hostel.StartingRent.HasValue)
+                                            {
+                                                <span>From @HostelManager.Services.UiFormat.Money(hostel.StartingRent.Value)/mo</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted fw-normal small">Price not set</span>
+                                            }
+                                        </div>
+
+                                        <a asp-controller="Home" asp-action="Details" asp-route-id="@hostel.Id" class="he-btn-forest w-100">
+                                            View Full Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.Count > 6)
+                {
+                    <div class="text-center mt-5">
+                        <a asp-controller="Home" asp-action="Hostels" asp-route-search="@search" class="he-btn-outline px-4 py-2">
+                            View More Hostels <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+
+    <!-- 4. For Hostel Owners Quote Section -->
+    <section id="for-owners" class="he-owners-section">
+        <div class="he-container">
+            <span class="he-eyebrow">FOR HOSTEL OWNERS</span>
+
+            <h2 class="he-owners-title">Run your rooms, beds, and tenants in one calm system.</h2>
+
+            <p class="he-owners-subtitle">
+                Track rent payments, send reminders, handle student complaints,
+                and showcase your hostel online.
+            </p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a asp-controller="Account" asp-action="Register" class="he-btn-forest">List Your Hostel</a>
+                <a asp-controller="Account" asp-action="Login" class="he-btn-outline">Owner Login</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Minimal Footer -->
+    <footer class="he-footer">
+        <div class="he-container">
+            <div class="he-footer-inner">
+                <div>
+                    <div class="he-brand mb-1">
+                        <i class="bi bi-house-door" aria-hidden="true"></i>
+                        <span>HostelManager</span>
+                    </div>
+                    <div class="small text-muted">Stay where your day flows better.</div>
+                </div>
+
+                <div class="he-footer-links">
+                    <a href="#hostels">Browse Hostels</a>
+                    <span>&middot;</span>
+                    <a href="#for-owners">For Owners</a>
+                    <span>&middot;</span>
+                    <a asp-controller="Account" asp-action="Login">Login</a>
+                    <span>&middot;</span>
+                    <a asp-controller="Account" asp-action="Register">Create Account</a>
+                </div>
+
+                <div class="small text-muted">
+                    &copy; 2026 HostelManager. All rights reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
 </div>

@@ -49,28 +49,8 @@ public class HomeController : Controller
         return "https://wa.me/" + digits;
     }
 
-    [AllowAnonymous]
-    public IActionResult Index()
-    {
-        // Students land on My Dashboard; Owners land on the Owner Dashboard.
-        if (User.IsInRole("Student"))
-        {
-            return RedirectToAction("MyDashboard", "Dashboard");
-        }
-
-        if (User.IsInRole("Owner"))
-        {
-            return RedirectToAction("Index", "Dashboard");
-        }
-
-        // Guests (not logged in) browse public hostels first (BR34).
-        return RedirectToAction("Hostels");
-    }
-
-    // GET: /Home/Hostels (public browse listing, BR34-BR38)
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult Hostels(string? search)
+    // Shared helper that loads public hostel cards (with optional name/address search).
+    private List<BrowseHostelCardViewModel> BuildHostelCards(string? search)
     {
         // Read-only public query: load hostels with their photos and rooms (for starting rent only).
         var query = _context.Hostels
@@ -118,6 +98,36 @@ public class HomeController : Controller
             });
         }
 
+        return cards;
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult Index(string? search)
+    {
+        // Students land on My Dashboard; Owners land on the Owner Dashboard.
+        if (User.IsInRole("Student"))
+        {
+            return RedirectToAction("MyDashboard", "Dashboard");
+        }
+
+        if (User.IsInRole("Owner"))
+        {
+            return RedirectToAction("Index", "Dashboard");
+        }
+
+        // Guests (not logged in) see the long-scrolling editorial landing page with live hostel search.
+        List<BrowseHostelCardViewModel> cards = BuildHostelCards(search);
+        ViewBag.Search = search;
+        return View(cards);
+    }
+
+    // GET: /Home/Hostels (public browse listing, BR34-BR38)
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult Hostels(string? search)
+    {
+        List<BrowseHostelCardViewModel> cards = BuildHostelCards(search);
         ViewBag.Search = search;
         return View(cards);
     }
