@@ -1,0 +1,64 @@
+/* Feedback section styles for public Hostel Details (Warm Editorial) */
+.fb-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.fb-item {
+  border: 1px solid #E8E3DA;
+  border-radius: 10px;
+  padding: 1rem;
+  background: #FBF9F5;
+}
+.fb-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #E6F4EA;
+  color: #1B5E3A;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.fb-stars {
+  color: #D97706;
+  font-size: 0.95rem;
+}
+.fb-star-picker {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  gap: 0.35rem;
+}
+.fb-star-picker input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.fb-star-picker label {
+  font-size: 2rem;
+  line-height: 1;
+  color: #D1CBC0;
+  cursor: pointer;
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+.fb-star-picker label:hover,
+.fb-star-picker label:hover ~ label,
+.fb-star-picker input[type="radio"]:checked ~ label {
+  color: #D97706;
+}
+.fb-star-picker label:hover {
+  transform: scale(1.1);
+}
+.fb-star-picker input[type="radio"]:focus-visible + label {
+  outline: 2px solid #1B4332;
+  outline-offset: 2px;
+  border-radius: 4px;
+}

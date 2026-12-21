@@ -1,0 +1,64 @@
+@model HostelManager.Models.ViewModels.ComplaintCreateViewModel
+@{
+    ViewData["Title"] = "New Complaint";
+    bool isActive = ViewBag.IsActive is bool b && b;
+    int openCount = ViewBag.OpenCount is int c ? c : 0;
+    string hostelName = ViewBag.HostelName as string ?? "Your Hostel";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Post a Complaint", Subtitle = hostelName }' />
+
+@if (!isActive)
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>
+        You are marked as left from this hostel, so you cannot post new complaints. You can still view your past complaints.
+    </div>
+    <a asp-action="MyComplaints" class="btn btn-outline-secondary">Back to My Complaints</a>
+}
+else if (openCount >= 5)
+{
+    <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>
+        You already have <strong>5 open complaints</strong>. Please wait until your hostel owner resolves one before posting another.
+    </div>
+    <a asp-action="MyComplaints" class="btn btn-outline-secondary">Back to My Complaints</a>
+}
+else
+{
+    <div class="card form-card">
+        <div class="card-body">
+            <form asp-action="Create" method="post" enctype="multipart/form-data" data-disable-on-submit>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="e.g. Water supply issue in bathroom" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Message" class="form-label"></label>
+                    <textarea asp-for="Message" class="form-control" rows="4" placeholder="Describe the issue clearly for your hostel owner..."></textarea>
+                    <span asp-validation-for="Message" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Attachment" class="form-label"></label>
+                    <input asp-for="Attachment" type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov" class="form-control" />
+                    <div class="form-text">Optional: upload a photo (.jpg, .png, .webp up to 5 MB) or video (.mp4, .webm, .mov up to 20 MB).</div>
+                    <span asp-validation-for="Attachment" class="text-danger small"></span>
+                </div>
+
+                <div class="form-actions-sticky">
+                    <a asp-action="MyComplaints" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Submit Complaint</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

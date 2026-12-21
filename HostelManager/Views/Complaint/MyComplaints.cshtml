@@ -1,0 +1,108 @@
+@model List<HostelManager.Models.Complaint>
+@{
+    ViewData["Title"] = "My Complaints";
+    bool isActive = ViewBag.IsActive is bool b && b;
+    int openCount = ViewBag.OpenCount is int c ? c : 0;
+}
+
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="mb-1">My Complaints</h1>
+        <p class="text-muted mb-0">Track every complaint you have submitted and read owner replies. (@openCount / 5 Open)</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Feedback" asp-action="MyFeedback" class="btn btn-outline-secondary btn-sm">My Feedback</a>
+        @if (isActive && openCount < 5)
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New Complaint
+            </a>
+        }
+    </div>
+</div>
+
+@if (!isActive)
+{
+    <div class="alert alert-warning mb-4" role="alert">
+        You are no longer staying in this hostel, so posting new complaints is disabled. Your previous complaints remain visible below.
+    </div>
+}
+else if (openCount >= 5)
+{
+    <div class="alert alert-info mb-4" role="alert">
+        You currently have 5 open complaints (the maximum allowed at once). You can post again after one is resolved.
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-chat-square-text",
+        Message = "You have not posted any complaints yet."
+    }' />
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            string badgeClass = item.Status switch
+            {
+                HostelManager.Models.ComplaintStatus.Open => "status-badge--warning",
+                HostelManager.Models.ComplaintStatus.InProgress => "status-badge--info",
+                _ => "status-badge--success"
+            };
+            string statusLabel = item.Status == HostelManager.Models.ComplaintStatus.InProgress ? "In Progress" : item.Status.ToString();
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+                        <div>
+                            <h2 class="h5 mb-1 text-break">@item.Title</h2>
+                            <div class="text-muted small">
+                                @(item.Hostel?.Name ?? "Hostel") &bull; Posted @item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                            </div>
+                        </div>
+                        <span class="status-badge @badgeClass">@statusLabel</span>
+                    </div>
+
+                    <p class="mb-0 text-break">@item.Message</p>
+
+                    @if (!string.IsNullOrEmpty(item.AttachmentFileName))
+                    {
+                        <div class="mt-3">
+                            @if (item.AttachmentType == "video")
+                            {
+                                <video controls class="w-100 rounded border">
+                                    <source src="@Url.Action("Attachment", "Complaint", new { id = item.Id })" />
+                                    Your browser does not support video playback.
+                                </video>
+                            }
+                            else
+                            {
+                                <img src="@Url.Action("Attachment", "Complaint", new { id = item.Id })"
+                                     alt="Complaint attachment"
+                                     class="image-preview img-fluid"
+                                     loading="lazy" />
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(item.OwnerReply))
+                    {
+                        <div class="mt-3 p-3 rounded border bg-light">
+                            <div class="small fw-semibold mb-1">
+                                Owner Reply
+                                @if (item.RepliedAt.HasValue)
+                                {
+                                    <span class="text-muted fw-normal"> &bull; @item.RepliedAt.Value.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                }
+                            </div>
+                            <div class="text-break">@item.OwnerReply</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
