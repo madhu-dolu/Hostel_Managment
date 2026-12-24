@@ -141,7 +141,7 @@ public class AccountController : Controller
     {
         await _signInManager.SignOutAsync();
         TempData["Success"] = "You have been logged out.";
-        return RedirectToAction("Hostels", "Home");
+        return RedirectToAction("Index", "Home");
     }
 
     // GET: /Account/ChangePassword
