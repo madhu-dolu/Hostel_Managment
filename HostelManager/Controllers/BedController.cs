@@ -42,22 +42,42 @@ public class BedController : Controller
         }
 
         List<Bed> beds = _context.Beds
-            .Include(b => b.Student)
             .Where(b => b.RoomId == room.Id)
             .OrderBy(b => b.BedNumber)
             .ToList();
 
-        // Build status items (Filled with student name, or Available) for each bed (BR29).
+        var activeMemberships = _context.HostelMemberships
+            .Where(m => m.RoomId == room.Id && m.Status == MembershipStatus.Active && m.BedId != null)
+            .ToList();
+
+        var userIds = activeMemberships.Select(m => m.UserId).Distinct().ToList();
+        var namesByUserId = _context.ResidentProfiles
+            .Where(rp => userIds.Contains(rp.UserId))
+            .ToDictionary(rp => rp.UserId, rp => rp.FullName);
+
+        var occupancyByBedId = activeMemberships
+            .GroupBy(m => m.BedId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        // Build status items (Filled with resident name, or Available) for each bed (BR29).
         var model = new List<BedListItemViewModel>();
         foreach (Bed bed in beds)
         {
-            bool isFilled = bed.Student != null && bed.Student.IsActive;
+            bool isFilled = occupancyByBedId.TryGetValue(bed.Id, out HostelMembership? occupant);
+            string? residentName = null;
+            if (isFilled && occupant != null)
+            {
+                residentName = namesByUserId.TryGetValue(occupant.UserId, out var fullName)
+                    ? fullName
+                    : "Resident";
+            }
+
             model.Add(new BedListItemViewModel
             {
                 Id = bed.Id,
                 BedNumber = bed.BedNumber,
                 IsFilled = isFilled,
-                StudentName = isFilled ? bed.Student!.Name : null
+                ResidentName = residentName
             });
         }
 
@@ -124,11 +144,11 @@ public class BedController : Controller
         int roomId = bed.RoomId;
         int bedNumber = bed.BedNumber;
 
-        // BR30: A filled bed (one that has an active student) cannot be deleted.
-        bool isFilled = _context.Students.Any(s => s.BedId == bed.Id && s.IsActive);
+        // BR30: A filled bed (one that has an active resident) cannot be deleted.
+        bool isFilled = _context.HostelMemberships.Any(m => m.BedId == bed.Id && m.Status == MembershipStatus.Active);
         if (isFilled)
         {
-            TempData["Error"] = "Cannot delete this bed because a student is currently assigned to it.";
+            TempData["Error"] = "Cannot delete this bed because a resident is currently assigned to it.";
             return RedirectToAction("Index", new { roomId });
         }
 
@@ -141,7 +161,7 @@ public class BedController : Controller
         catch (DbUpdateException)
         {
             // BR30: A filled bed cannot be deleted.
-            TempData["Error"] = "Cannot delete this bed because a student is currently assigned to it.";
+            TempData["Error"] = "Cannot delete this bed because a resident is currently assigned to it.";
         }
 
         return RedirectToAction("Index", new { roomId });

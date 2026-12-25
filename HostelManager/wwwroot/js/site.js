@@ -103,12 +103,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // 7. Reject payment modal gets its student name and POST URL from the button that opened it
+    // 7. Reject payment modal gets its resident name and POST URL from the button that opened it
     var rejectModal = document.getElementById("rejectPaymentModal");
     if (rejectModal) {
         rejectModal.addEventListener("show.bs.modal", function (event) {
             var button = event.relatedTarget;
-            document.getElementById("rejectPaymentStudent").textContent = button.dataset.studentName;
+            document.getElementById("rejectPaymentResident").textContent = button.dataset.residentName;
             document.getElementById("rejectPaymentForm").action = button.dataset.rejectUrl;
         });
     }

@@ -26,6 +26,11 @@ public class MembershipController : Controller
         return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
     }
 
+    // Backward-compatible route alias for legacy /Student bookmarks.
+    [HttpGet("/Student")]
+    [HttpGet("/Student/Index")]
+    public IActionResult LegacyStudentRedirect() => RedirectToAction(nameof(Index));
+
     private (List<MembershipRowViewModel> Items, int TotalCount, int Page, int TotalPages) BuildFilteredRows(
         string ownerId,
         int? hostelId,
@@ -38,7 +43,6 @@ public class MembershipController : Controller
             .Include(m => m.Hostel)
             .Include(m => m.Room)
             .Include(m => m.Bed)
-            .Include(m => m.LegacyStudent)
             .Where(m => m.Hostel!.OwnerId == ownerId);
 
         if (hostelId.HasValue)
@@ -69,10 +73,10 @@ public class MembershipController : Controller
         foreach (HostelMembership m in memberships)
         {
             profiles.TryGetValue(m.UserId, out ResidentProfile? profile);
-            string fullName = profile?.FullName ?? m.LegacyStudent?.Name ?? "Resident";
+            string fullName = profile?.FullName ?? "Resident";
             string accountCode = profile?.AccountCode ?? $"M-{m.Id}";
-            string email = profile?.Email ?? m.LegacyStudent?.Email ?? "-";
-            string phone = profile?.PhoneNumber ?? m.LegacyStudent?.Phone ?? "-";
+            string email = profile?.Email ?? "-";
+            string phone = profile?.PhoneNumber ?? "-";
             string roomNo = m.Room?.RoomNumber ?? "-";
             string bedNo = m.Bed != null ? m.Bed.BedNumber.ToString() : "-";
 
@@ -92,7 +96,7 @@ public class MembershipController : Controller
             }
 
             bool isActive = m.Status == MembershipStatus.Active;
-            DateTime effectiveDueDate = BillingRules.GetEffectiveDueDate(m.JoiningDate, m.NextDueDate ?? m.LegacyStudent?.NextDueDate);
+            DateTime effectiveDueDate = BillingRules.GetEffectiveDueDate(m.JoiningDate, m.NextDueDate);
             var dueStatus = BillingRules.GetDueStatus(effectiveDueDate, isActive);
 
             matchedRows.Add(new MembershipRowViewModel
@@ -190,7 +194,6 @@ public class MembershipController : Controller
             .Include(m => m.Hostel)
             .Include(m => m.Room)
             .Include(m => m.Bed)
-            .Include(m => m.LegacyStudent)
             .FirstOrDefault(m => m.Id == id && m.Hostel!.OwnerId == ownerId);
 
         if (membership == null)
@@ -199,7 +202,7 @@ public class MembershipController : Controller
         }
 
         bool isActive = membership.Status == MembershipStatus.Active;
-        DateTime effectiveDueDate = BillingRules.GetEffectiveDueDate(membership.JoiningDate, membership.NextDueDate ?? membership.LegacyStudent?.NextDueDate);
+        DateTime effectiveDueDate = BillingRules.GetEffectiveDueDate(membership.JoiningDate, membership.NextDueDate);
         var dueStatus = BillingRules.GetDueStatus(effectiveDueDate, isActive);
 
         ViewBag.NextDueDate = effectiveDueDate;
@@ -216,10 +219,7 @@ public class MembershipController : Controller
         ViewBag.FreeBeds = _context.Beds
             .Include(b => b.Room)
             .ThenInclude(r => r!.Hostel)
-            .Include(b => b.Student)
-            .Where(b => b.Room!.Hostel!.OwnerId == ownerId
-                        && (b.Student == null || !b.Student.IsActive || b.Id == membership.BedId)
-                        && !occupiedBedIds.Contains(b.Id))
+            .Where(b => b.Room!.Hostel!.OwnerId == ownerId && !occupiedBedIds.Contains(b.Id))
             .OrderBy(b => b.Room!.Hostel!.Name)
             .ThenBy(b => b.Room!.RoomNumber)
             .ThenBy(b => b.BedNumber)
@@ -244,7 +244,6 @@ public class MembershipController : Controller
         using var tx = _context.Database.BeginTransaction();
         HostelMembership? membership = _context.HostelMemberships
             .Include(m => m.Hostel)
-            .Include(m => m.LegacyStudent)
             .FirstOrDefault(m => m.Id == id && m.Hostel!.OwnerId == ownerId);
 
         if (membership == null)
@@ -261,7 +260,6 @@ public class MembershipController : Controller
         Bed? targetBed = _context.Beds
             .Include(b => b.Room)
             .ThenInclude(r => r!.Hostel)
-            .Include(b => b.Student)
             .FirstOrDefault(b => b.Id == newBedId && b.Room!.Hostel!.OwnerId == ownerId);
 
         if (targetBed == null)
@@ -270,8 +268,7 @@ public class MembershipController : Controller
         }
 
         bool bedOccupied = _context.HostelMemberships
-            .Any(m => m.BedId == targetBed.Id && m.Status == MembershipStatus.Active && m.Id != membership.Id)
-            || (targetBed.Student != null && targetBed.Student.IsActive && targetBed.Id != membership.BedId);
+            .Any(m => m.BedId == targetBed.Id && m.Status == MembershipStatus.Active && m.Id != membership.Id);
 
         if (bedOccupied)
         {
@@ -283,12 +280,6 @@ public class MembershipController : Controller
         membership.RoomId = targetBed.RoomId;
         membership.BedId = targetBed.Id;
         membership.UpdatedAt = DateTime.UtcNow;
-
-        if (membership.LegacyStudent != null)
-        {
-            membership.LegacyStudent.HostelId = targetBed.Room.HostelId;
-            membership.LegacyStudent.BedId = targetBed.Id;
-        }
 
         _context.SaveChanges();
         tx.Commit();
@@ -306,7 +297,6 @@ public class MembershipController : Controller
 
         HostelMembership? membership = _context.HostelMemberships
             .Include(m => m.Hostel)
-            .Include(m => m.LegacyStudent)
             .FirstOrDefault(m => m.Id == id && m.Hostel!.OwnerId == ownerId);
 
         if (membership == null)
@@ -323,11 +313,6 @@ public class MembershipController : Controller
         membership.NextDueDate = nextDueDate.Date;
         membership.UpdatedAt = DateTime.UtcNow;
 
-        if (membership.LegacyStudent != null)
-        {
-            membership.LegacyStudent.NextDueDate = nextDueDate.Date;
-        }
-
         _context.SaveChanges();
 
         TempData["Success"] = $"Next due date updated to {UiFormat.Date(nextDueDate.Date)}.";
@@ -343,7 +328,6 @@ public class MembershipController : Controller
 
         HostelMembership? membership = _context.HostelMemberships
             .Include(m => m.Hostel)
-            .Include(m => m.LegacyStudent)
             .FirstOrDefault(m => m.Id == id && m.Hostel!.OwnerId == ownerId);
 
         if (membership == null)
@@ -361,13 +345,6 @@ public class MembershipController : Controller
         membership.VacatingDate = vacatingDate?.Date ?? DateTime.Today;
         membership.BedId = null;
         membership.UpdatedAt = DateTime.UtcNow;
-
-        // Keep legacy Student row in sync if linked.
-        if (membership.LegacyStudent != null)
-        {
-            membership.LegacyStudent.IsActive = false;
-            membership.LegacyStudent.BedId = null;
-        }
 
         _context.SaveChanges();
 

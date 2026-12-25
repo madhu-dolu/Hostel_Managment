@@ -65,10 +65,7 @@ public class InvitationController : Controller
                 .ToHashSet();
 
             ViewBag.Beds = _context.Beds
-                .Include(b => b.Student)
-                .Where(b => b.RoomId == roomId
-                            && (b.Student == null || !b.Student.IsActive)
-                            && !activeMembershipBedIds.Contains(b.Id))
+                .Where(b => b.RoomId == roomId && !activeMembershipBedIds.Contains(b.Id))
                 .OrderBy(b => b.BedNumber)
                 .Select(b => new SelectListItem
                 {
@@ -126,10 +123,7 @@ public class InvitationController : Controller
             .ToHashSet();
 
         var beds = _context.Beds
-            .Include(b => b.Student)
-            .Where(b => b.RoomId == roomId
-                        && (b.Student == null || !b.Student.IsActive)
-                        && !activeMembershipBedIds.Contains(b.Id))
+            .Where(b => b.RoomId == roomId && !activeMembershipBedIds.Contains(b.Id))
             .OrderBy(b => b.BedNumber)
             .Select(b => new
             {
@@ -224,7 +218,6 @@ public class InvitationController : Controller
             }
 
             Bed? bed = _context.Beds
-                .Include(b => b.Student)
                 .FirstOrDefault(b => b.Id == model.BedId && b.RoomId == room.Id);
 
             if (bed == null)
@@ -236,7 +229,7 @@ public class InvitationController : Controller
             bool hasActiveMembership = _context.HostelMemberships
                 .Any(m => m.BedId == bed.Id && m.Status == MembershipStatus.Active);
 
-            if ((bed.Student != null && bed.Student.IsActive) || hasActiveMembership)
+            if (hasActiveMembership)
             {
                 ModelState.AddModelError(nameof(model.BedId), "This bed is already occupied. Please select an available bed.");
                 return View(model);
@@ -374,7 +367,6 @@ public class InvitationController : Controller
         {
             ResidentInvitation? invitation = _context.ResidentInvitations
                 .Include(i => i.Bed)
-                .ThenInclude(b => b!.Student)
                 .FirstOrDefault(i => i.Id == id && i.OwnerId == ownerId);
 
             if (invitation == null)
@@ -406,8 +398,7 @@ public class InvitationController : Controller
 
             // Re-verify bed is still free right before activation (prevents concurrent double-assignment).
             bool bedTaken = _context.HostelMemberships
-                .Any(m => m.BedId == invitation.BedId && m.Status == MembershipStatus.Active)
-                || (invitation.Bed?.Student != null && invitation.Bed.Student.IsActive);
+                .Any(m => m.BedId == invitation.BedId && m.Status == MembershipStatus.Active);
 
             if (bedTaken)
             {
@@ -451,7 +442,7 @@ public class InvitationController : Controller
     // ==================== RESIDENT ACTIONS ====================
 
     // GET: /Invitation/MyInvitations
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult MyInvitations()
     {
@@ -484,7 +475,7 @@ public class InvitationController : Controller
             return RedirectToAction("Login", "Account", new { returnUrl });
         }
 
-        if (!User.IsInRole("Resident") && !User.IsInRole("Student"))
+        if (!User.IsInRole("Resident"))
         {
             TempData["Error"] = "Only resident accounts can claim a resident joining invitation.";
             return RedirectToAction("Index", "Home");
@@ -521,7 +512,7 @@ public class InvitationController : Controller
     }
 
     // POST: /Invitation/Accept/5
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Accept(int id, string? token)
@@ -574,7 +565,7 @@ public class InvitationController : Controller
     }
 
     // POST: /Invitation/Decline/5
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Decline(int id, string? token)

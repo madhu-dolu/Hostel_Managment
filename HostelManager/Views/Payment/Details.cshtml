@@ -1,26 +1,35 @@
 @model HostelManager.Models.Payment
 @{
     ViewData["Title"] = "Review Payment";
+    var residentNames = ViewBag.ResidentNames as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var m = Model.HostelMembership;
+    string residentName = (m != null && residentNames.TryGetValue(m.UserId, out var rName)) ? rName : "Resident";
+    string hostelName = m?.Hostel?.Name ?? "-";
+    string? roomNo = m?.Room?.RoomNumber ?? m?.Bed?.Room?.RoomNumber;
+    int? bedNo = m?.Bed?.BedNumber;
+    DateTime? currentDueDate = m != null
+        ? HostelManager.Services.BillingRules.GetEffectiveDueDate(m.JoiningDate, m.NextDueDate)
+        : null;
 }
 
-<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Review payment", Subtitle = Model.Student?.Name ?? "" }' />
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Review payment", Subtitle = residentName }' />
 
 <div class="row g-4">
     <div class="col-12 col-lg-6">
         <div class="card mb-3">
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-sm-4 text-muted">Student</dt>
-                    <dd class="col-sm-8 fw-semibold">@Model.Student?.Name</dd>
+                    <dt class="col-sm-4 text-muted">Resident</dt>
+                    <dd class="col-sm-8 fw-semibold">@residentName</dd>
 
                     <dt class="col-sm-4 text-muted">Hostel</dt>
-                    <dd class="col-sm-8">@Model.Student?.Hostel?.Name</dd>
+                    <dd class="col-sm-8">@hostelName</dd>
 
                     <dt class="col-sm-4 text-muted">Room / Bed</dt>
                     <dd class="col-sm-8">
-                        @if (Model.Student?.Bed != null)
+                        @if (bedNo != null)
                         {
-                            <span>Room @Model.Student.Bed.Room?.RoomNumber, Bed @Model.Student.Bed.BedNumber</span>
+                            <span>Room @roomNo, Bed @bedNo</span>
                         }
                         else
                         {
@@ -29,7 +38,7 @@
                     </dd>
 
                     <dt class="col-sm-4 text-muted">Current Due Date</dt>
-                    <dd class="col-sm-8">@(Model.Student != null ? HostelManager.Services.UiFormat.Date(Model.Student.NextDueDate) : "-")</dd>
+                    <dd class="col-sm-8">@(currentDueDate.HasValue ? HostelManager.Services.UiFormat.Date(currentDueDate.Value) : "-")</dd>
 
                     <dt class="col-sm-4 text-muted">Months Paid</dt>
                     <dd class="col-sm-8">@Model.MonthsPaid</dd>
@@ -75,7 +84,7 @@
         <div class="card">
             <div class="card-body">
                 <h2 class="h4 mb-3">Payment screenshot</h2>
-                <img src="@Url.Action("Screenshot", "Payment", new { id = Model.Id })" alt="Payment screenshot from @Model.Student?.Name" class="img-fluid rounded border" loading="lazy" />
+                <img src="@Url.Action("Screenshot", "Payment", new { id = Model.Id })" alt="Payment screenshot from @residentName" class="img-fluid rounded border" loading="lazy" />
             </div>
         </div>
     </div>

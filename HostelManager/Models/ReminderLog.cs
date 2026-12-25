@@ -10,8 +10,9 @@ public class ReminderLog
     // Filled when sending the owner's daily summary email ("OwnerSummary").
     public string? OwnerId { get; set; }
 
-    // Filled when sending an individual student reminder.
-    public int? StudentId { get; set; }
+    // Filled when sending an individual resident reminder.
+    public int? HostelMembershipId { get; set; }
+    public HostelMembership? HostelMembership { get; set; }
 
     // One of: DayBefore, DueToday, Overdue, OwnerSummary.
     [Required]

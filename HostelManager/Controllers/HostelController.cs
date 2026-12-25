@@ -257,15 +257,20 @@ public class HostelController : Controller
         string ownerId = GetOwnerId();
 
         // Only load hostels that belong to this owner (BR20).
-        // Include Rooms->Beds and Students so we can calculate counts with Count() (BR5).
+        // Include Rooms->Beds and count active HostelMemberships (BR5).
         List<Hostel> hostels = _context.Hostels
             .Include(h => h.Images)
             .Include(h => h.Rooms)
             .ThenInclude(r => r.Beds)
-            .Include(h => h.Students)
             .Where(h => h.OwnerId == ownerId)
             .OrderBy(h => h.Name)
             .ToList();
+
+        var activeCountsByHostel = _context.HostelMemberships
+            .Where(m => m.Hostel!.OwnerId == ownerId && m.Status == MembershipStatus.Active)
+            .GroupBy(m => m.HostelId)
+            .Select(g => new { HostelId = g.Key, Count = g.Count() })
+            .ToDictionary(x => x.HostelId, x => x.Count);
 
         var model = new List<HostelListViewModel>();
         foreach (Hostel hostel in hostels)
@@ -286,7 +291,7 @@ public class HostelController : Controller
                 CoverImageFileName = coverFile,
                 RoomCount = hostel.Rooms.Count(),
                 BedCount = hostel.Rooms.Sum(r => r.Beds.Count()),
-                ActiveStudentCount = hostel.Students.Count(s => s.IsActive)
+                ActiveResidentCount = activeCountsByHostel.TryGetValue(hostel.Id, out int count) ? count : 0
             });
         }
 
@@ -652,10 +657,10 @@ public class HostelController : Controller
             return RedirectToAction("Index");
         }
 
-        bool hasStudents = _context.Students.Any(s => s.HostelId == hostel.Id);
-        if (hasStudents)
+        bool hasMemberships = _context.HostelMemberships.Any(m => m.HostelId == hostel.Id);
+        if (hasMemberships)
         {
-            TempData["Error"] = "Cannot delete this hostel because it has student records.";
+            TempData["Error"] = "Cannot delete this hostel because it has resident membership records.";
             return RedirectToAction("Index");
         }
 

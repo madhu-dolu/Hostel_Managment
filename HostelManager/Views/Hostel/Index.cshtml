@@ -33,11 +33,11 @@ else
     <div class="row g-4">
         @foreach (var hostel in Model)
         {
-            int percent = hostel.BedCount > 0 ? (int)Math.Round(100.0 * hostel.ActiveStudentCount / hostel.BedCount) : 0;
+            int percent = hostel.BedCount > 0 ? (int)Math.Round(100.0 * hostel.ActiveResidentCount / hostel.BedCount) : 0;
             string widthClass = percent == 0 ? "w-0" : (percent <= 25 ? "w-25" : (percent <= 50 ? "w-50" : (percent <= 75 ? "w-75" : "w-100")));
             string floatBadge = hostel.BedCount == 0
                 ? "Ready for Rooms"
-                : (hostel.ActiveStudentCount < hostel.BedCount ? "Vacancy Available" : "100% Occupied");
+                : (hostel.ActiveResidentCount < hostel.BedCount ? "Vacancy Available" : "100% Occupied");
 
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card card-hover h-100">
@@ -74,13 +74,13 @@ else
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             <span class="count-pill">@hostel.RoomCount Rooms</span>
                             <span class="count-pill">@hostel.BedCount Beds</span>
-                            <span class="count-pill">@hostel.ActiveStudentCount Residents</span>
+                            <span class="count-pill">@hostel.ActiveResidentCount Residents</span>
                         </div>
 
                         <div class="progress mb-2" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
                             <div class="progress-bar @widthClass"></div>
                         </div>
-                        <div class="text-muted small mb-3">@hostel.ActiveStudentCount / @hostel.BedCount Beds Occupied (@percent%)</div>
+                        <div class="text-muted small mb-3">@hostel.ActiveResidentCount / @hostel.BedCount Beds Occupied (@percent%)</div>
 
                         <div class="mt-auto d-flex flex-wrap gap-2">
                             <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@hostel.Id" class="btn btn-primary btn-sm flex-grow-1">

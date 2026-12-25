@@ -9,7 +9,7 @@ public class OwnerDashboardViewModel
     public int? SelectedHostelId { get; set; }
     public List<SelectListItem> HostelFilterOptions { get; set; } = new();
     public List<HostelSummaryRow> Hostels { get; set; } = new();
-    public List<DueStudentRow> DueStudents { get; set; } = new();
+    public List<DueResidentRow> DueResidents { get; set; } = new();
 }
 
 // Per-hostel summary counts calculated with Count() (BR5, BR18).
@@ -19,14 +19,14 @@ public class HostelSummaryRow
     public string HostelName { get; set; } = string.Empty;
     public int RoomCount { get; set; }
     public int BedCount { get; set; }
-    public int StudentsStaying { get; set; }
+    public int ResidentsStaying { get; set; }
     public int FreeBeds { get; set; }
 }
 
-// One row in the Due / Overdue students table on the Owner Dashboard.
-public class DueStudentRow
+// One row in the Due / Overdue residents table on the Owner Dashboard.
+public class DueResidentRow
 {
-    public int StudentId { get; set; }
+    public int MembershipId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string HostelName { get; set; } = string.Empty;
     public string RoomNumber { get; set; } = string.Empty;

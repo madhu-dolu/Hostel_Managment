@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HostelManager.Models.ViewModels;
 
-// Form fields and display info for the Student Payment page (Section 9).
+// Form fields and display info for the Resident Payment page (Section 9).
 public class PaymentCreateViewModel
 {
     public string HostelName { get; set; } = string.Empty;

@@ -1,6 +1,7 @@
 @model List<HostelManager.Models.Payment>
 @{
     ViewData["Title"] = "Payment Requests";
+    var residentNames = ViewBag.ResidentNames as Dictionary<string, string> ?? new Dictionary<string, string>();
 }
 
 <partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
@@ -20,24 +21,29 @@ else
     <div class="row g-3">
         @foreach (var payment in Model)
         {
+            var m = payment.HostelMembership;
+            string residentName = (m != null && residentNames.TryGetValue(m.UserId, out var rName)) ? rName : "Resident";
+            string hostelName = m?.Hostel?.Name ?? "-";
+            string? roomNo = m?.Room?.RoomNumber ?? m?.Bed?.Room?.RoomNumber;
+            int? bedNo = m?.Bed?.BedNumber;
             <div class="col-12 col-lg-6">
                 <div class="card h-100">
                     <div class="card-body">
                         <div class="d-flex gap-3 align-items-start mb-3">
                             <img src="@Url.Action("Screenshot", "Payment", new { id = payment.Id })"
-                                 alt="Screenshot from @payment.Student?.Name"
+                                 alt="Screenshot from @residentName"
                                  class="payment-thumb"
                                  loading="lazy" />
                             <div class="flex-grow-1 min-width-0">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
-                                    <h2 class="h5 mb-1 text-break">@payment.Student?.Name</h2>
+                                    <h2 class="h5 mb-1 text-break">@residentName</h2>
                                     <partial name="_StatusBadge" model="@payment.Status.ToString()" />
                                 </div>
                                 <div class="text-muted small text-break">
-                                    @payment.Student?.Hostel?.Name
-                                    @if (payment.Student?.Bed != null)
+                                    @hostelName
+                                    @if (bedNo != null)
                                     {
-                                        <span>, Room @payment.Student.Bed.Room?.RoomNumber, Bed @payment.Student.Bed.BedNumber</span>
+                                        <span>, Room @roomNo, Bed @bedNo</span>
                                     }
                                 </div>
                                 <div class="fw-semibold mt-1">
@@ -57,7 +63,7 @@ else
                             <button type="button" class="btn btn-outline-danger btn-sm"
                                     data-bs-toggle="modal" data-bs-target="#rejectPaymentModal"
                                     data-reject-url="@Url.Action("Reject", "Payment", new { id = payment.Id })"
-                                    data-student-name="@payment.Student?.Name">
+                                    data-resident-name="@residentName">
                                 <i class="bi bi-x-lg" aria-hidden="true"></i> Reject
                             </button>
 
@@ -86,7 +92,7 @@ else
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-2">Reject payment from <strong id="rejectPaymentStudent"></strong>. The due date will not change.</p>
+                    <p class="mb-2">Reject payment from <strong id="rejectPaymentResident"></strong>. The due date will not change.</p>
                     <label for="rejectReasonInput" class="form-label">Reason (optional)</label>
                     <input type="text" id="rejectReasonInput" name="rejectReason" class="form-control" maxlength="300" placeholder="e.g. Amount not received" />
                 </div>

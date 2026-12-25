@@ -18,7 +18,7 @@ builder.Services.AddHostedService<ReminderService>();
 builder.Services.AddDbContext<HostelDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Add ASP.NET Core Identity for login, passwords, and roles (Owner and Student).
+// Add ASP.NET Core Identity for login, passwords, and roles (Owner and Resident).
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     // Require unique emails across the whole system (BR24).
@@ -56,7 +56,7 @@ var app = builder.Build();
 Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "PrivateUploads", "payments"));
 Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "PrivateUploads", "complaints"));
 
-// Apply pending migrations and seed Owner/Student/Resident roles on startup (skip during EF design-time commands).
+// Apply pending migrations and seed Owner/Resident roles on startup (skip during EF design-time commands).
 if (!EF.IsDesignTime)
 {
     using (var scope = app.Services.CreateScope())
@@ -66,7 +66,6 @@ if (!EF.IsDesignTime)
             var dbContext = scope.ServiceProvider.GetRequiredService<HostelDbContext>();
             dbContext.Database.Migrate();
             await DbSeeder.SeedRolesAsync(scope.ServiceProvider);
-            await DbSeeder.BackfillLegacyResidentsAsync(scope.ServiceProvider);
         }
         catch (Exception ex)
         {

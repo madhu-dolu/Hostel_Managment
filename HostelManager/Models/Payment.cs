@@ -3,13 +3,13 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HostelManager.Models;
 
-// Represents one payment request submitted by a student with a UPI screenshot.
+// Represents one payment request submitted by a resident with a UPI screenshot.
 public class Payment
 {
     public int Id { get; set; }
 
-    [Required]
-    public int StudentId { get; set; }
+    // Links payment to a specific hostel stay (HostelMembership).
+    public int? HostelMembershipId { get; set; }
 
     // Number of months being paid (1 to 12, BR12).
     [Required]
@@ -44,6 +44,6 @@ public class Payment
     [DataType(DataType.Date)]
     public DateTime? DueDateAfter { get; set; }
 
-    // Navigation property back to Student.
-    public Student? Student { get; set; }
+    // Navigation property back to HostelMembership.
+    public HostelMembership? HostelMembership { get; set; }
 }

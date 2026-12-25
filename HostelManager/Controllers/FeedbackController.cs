@@ -36,15 +36,6 @@ public class FeedbackController : Controller
             return (activeMembership.HostelId, activeMembership.Id, activeMembership.Hostel?.Name ?? "Your Hostel");
         }
 
-        Student? legacyStudent = _context.Students
-            .Include(s => s.Hostel)
-            .FirstOrDefault(s => s.UserId == userId && s.IsActive);
-
-        if (legacyStudent != null)
-        {
-            return (legacyStudent.HostelId, null, legacyStudent.Hostel?.Name ?? "Your Hostel");
-        }
-
         return (null, null, string.Empty);
     }
 
@@ -67,7 +58,7 @@ public class FeedbackController : Controller
 
     // ==================== RESIDENT ACTIONS ====================
 
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult MyFeedback()
     {
@@ -86,7 +77,7 @@ public class FeedbackController : Controller
         return View(items);
     }
 
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult Create()
     {
@@ -100,7 +91,7 @@ public class FeedbackController : Controller
         return View(new FeedbackCreateViewModel());
     }
 
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(FeedbackCreateViewModel model)

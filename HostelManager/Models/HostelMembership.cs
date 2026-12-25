@@ -11,9 +11,6 @@ public class HostelMembership
     [Required]
     public string UserId { get; set; } = string.Empty;
 
-    // Optional link to a legacy Student row so existing records and payments stay intact.
-    public int? LegacyStudentId { get; set; }
-
     [Required]
     public int HostelId { get; set; }
 
@@ -47,6 +44,5 @@ public class HostelMembership
     public Hostel? Hostel { get; set; }
     public Room? Room { get; set; }
     public Bed? Bed { get; set; }
-    public Student? LegacyStudent { get; set; }
     public KeyDepositRecord? KeyDeposit { get; set; }
 }

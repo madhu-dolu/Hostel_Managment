@@ -2,6 +2,7 @@ using System.Security.Claims;
 using HostelManager.Data;
 using HostelManager.Models;
 using HostelManager.Models.ViewModels;
+using HostelManager.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HostelManager.Controllers;
 
-// Hosts the Owner Dashboard (Index) and Student Dashboard (MyDashboard).
+// Hosts the Owner Dashboard (Index).
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class DashboardController : Controller
@@ -34,14 +35,24 @@ public class DashboardController : Controller
     {
         string ownerId = GetUserId();
 
-        // 1. Load all hostels owned by THIS owner with rooms, beds, and students (BR18, BR20).
+        // 1. Load all hostels owned by THIS owner with rooms and beds (BR18, BR20).
         List<Hostel> myHostels = _context.Hostels
             .Include(h => h.Rooms)
             .ThenInclude(r => r.Beds)
-            .Include(h => h.Students)
             .Where(h => h.OwnerId == ownerId)
             .OrderBy(h => h.Name)
             .ToList();
+
+        var activeMemberships = _context.HostelMemberships
+            .Include(m => m.Hostel)
+            .Include(m => m.Room)
+            .Include(m => m.Bed)
+            .Where(m => m.Hostel!.OwnerId == ownerId && m.Status == MembershipStatus.Active)
+            .ToList();
+
+        var activeCountsByHostel = activeMemberships
+            .GroupBy(m => m.HostelId)
+            .ToDictionary(g => g.Key, g => g.Count());
 
         var hostelRows = new List<HostelSummaryRow>();
         var filterOptions = new List<SelectListItem>();
@@ -50,7 +61,7 @@ public class DashboardController : Controller
         {
             int rooms = hostel.Rooms.Count();
             int beds = hostel.Rooms.Sum(r => r.Beds.Count());
-            int staying = hostel.Students.Count(s => s.IsActive);
+            int staying = activeCountsByHostel.TryGetValue(hostel.Id, out int count) ? count : 0;
             int free = beds - staying;
 
             hostelRows.Add(new HostelSummaryRow
@@ -59,7 +70,7 @@ public class DashboardController : Controller
                 HostelName = hostel.Name,
                 RoomCount = rooms,
                 BedCount = beds,
-                StudentsStaying = staying,
+                ResidentsStaying = staying,
                 FreeBeds = free
             });
 
@@ -73,46 +84,54 @@ public class DashboardController : Controller
 
         // 2. Count Pending payment requests for this owner's hostels only (BR20).
         int pendingCount = _context.Payments
-            .Count(p => p.Status == PaymentStatus.Pending && p.Student!.Hostel!.OwnerId == ownerId);
+            .Count(p => p.Status == PaymentStatus.Pending &&
+                        p.HostelMembership != null &&
+                        p.HostelMembership.Hostel!.OwnerId == ownerId);
 
-        // 3. Load active students due within 1 day or already overdue (BR17, BR20).
+        // 3. Load active residents due within 1 day or already overdue (BR17, BR20).
         DateTime cutoffDate = DateTime.Today.AddDays(1);
 
-        var dueQuery = _context.Students
-            .Include(s => s.Hostel)
-            .Include(s => s.Bed)
-            .ThenInclude(b => b!.Room)
-            .Where(s => s.Hostel!.OwnerId == ownerId
-                        && s.IsActive
-                        && s.NextDueDate <= cutoffDate);
+        var filteredMemberships = hostelId.HasValue
+            ? activeMemberships.Where(m => m.HostelId == hostelId.Value).ToList()
+            : activeMemberships;
 
-        if (hostelId.HasValue)
+        var userIds = filteredMemberships.Select(m => m.UserId).Distinct().ToList();
+        var namesByUserId = _context.ResidentProfiles
+            .Where(rp => userIds.Contains(rp.UserId))
+            .ToDictionary(rp => rp.UserId, rp => rp.FullName);
+
+        var dueRows = new List<DueResidentRow>();
+        foreach (HostelMembership membership in filteredMemberships)
         {
-            dueQuery = dueQuery.Where(s => s.HostelId == hostelId.Value);
-        }
-
-        List<Student> dueStudents = dueQuery
-            .OrderBy(s => s.NextDueDate)
-            .ThenBy(s => s.Name)
-            .ToList();
-
-        var dueRows = new List<DueStudentRow>();
-        foreach (Student student in dueStudents)
-        {
-            int daysOverdue = (DateTime.Today - student.NextDueDate.Date).Days;
-
-            dueRows.Add(new DueStudentRow
+            DateTime effectiveDue = BillingRules.GetEffectiveDueDate(membership.JoiningDate, membership.NextDueDate);
+            if (effectiveDue.Date > cutoffDate)
             {
-                StudentId = student.Id,
-                Name = student.Name,
-                HostelName = student.Hostel?.Name ?? "-",
-                RoomNumber = student.Bed?.Room?.RoomNumber ?? "-",
-                BedNumber = student.Bed != null ? student.Bed.BedNumber.ToString() : "-",
-                NextDueDate = student.NextDueDate,
+                continue;
+            }
+
+            string residentName = namesByUserId.TryGetValue(membership.UserId, out var fullName)
+                ? fullName
+                : "Resident";
+
+            int daysOverdue = (DateTime.Today - effectiveDue.Date).Days;
+
+            dueRows.Add(new DueResidentRow
+            {
+                MembershipId = membership.Id,
+                Name = residentName,
+                HostelName = membership.Hostel?.Name ?? "-",
+                RoomNumber = membership.Room?.RoomNumber ?? membership.Bed?.Room?.RoomNumber ?? "-",
+                BedNumber = membership.Bed != null ? membership.Bed.BedNumber.ToString() : "-",
+                NextDueDate = effectiveDue,
                 DaysOverdue = daysOverdue,
-                Amount = student.MonthlyFee
+                Amount = membership.MonthlyFee
             });
         }
+
+        dueRows = dueRows
+            .OrderBy(r => r.NextDueDate)
+            .ThenBy(r => r.Name)
+            .ToList();
 
         var model = new OwnerDashboardViewModel
         {
@@ -120,59 +139,9 @@ public class DashboardController : Controller
             SelectedHostelId = hostelId,
             HostelFilterOptions = filterOptions,
             Hostels = hostelRows,
-            DueStudents = dueRows
+            DueResidents = dueRows
         };
 
         return View(model);
-    }
-
-    // GET: /Dashboard/MyDashboard (Student only, BR7)
-    [Authorize(Roles = "Student")]
-    [HttpGet]
-    public IActionResult MyDashboard()
-    {
-        // Always look up the student from the logged-in user's Id, never from the URL (BR7).
-        string userId = GetUserId();
-
-        Student? student = _context.Students
-            .Include(s => s.Hostel)
-            .Include(s => s.Bed)
-            .ThenInclude(b => b!.Room)
-            .FirstOrDefault(s => s.UserId == userId);
-
-        if (student == null)
-        {
-            return NotFound();
-        }
-
-        return View(student);
-    }
-
-    // GET: /Dashboard/MyProfile (Student only, BR7)
-    [Authorize(Roles = "Student")]
-    [HttpGet]
-    public IActionResult MyProfile()
-    {
-        // Always look up the student from the logged-in user's Id, never from the URL (BR7).
-        string userId = GetUserId();
-
-        Student? student = _context.Students
-            .Include(s => s.Hostel)
-            .Include(s => s.Bed)
-            .ThenInclude(b => b!.Room)
-            .FirstOrDefault(s => s.UserId == userId);
-
-        if (student == null)
-        {
-            return NotFound();
-        }
-
-        OwnerProfile? owner = student.Hostel != null
-            ? _context.OwnerProfiles.FirstOrDefault(o => o.UserId == student.Hostel.OwnerId)
-            : null;
-
-        ViewBag.OwnerName = owner?.DisplayName ?? "Hostel Owner";
-        ViewBag.OwnerPhone = owner?.PhoneNumber;
-        return View(student);
     }
 }

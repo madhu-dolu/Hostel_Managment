@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HostelManager.Controllers;
 
-// Resident-facing dashboard and permanent profile (works for both new Resident accounts and legacy Student accounts).
-[Authorize(Roles = "Resident,Student")]
+// Resident-facing dashboard and permanent profile.
+[Authorize(Roles = "Resident")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ResidentController : Controller
 {
@@ -41,21 +41,10 @@ public class ResidentController : Controller
             .Include(m => m.Bed)
             .FirstOrDefault(m => m.UserId == userId && m.Status == MembershipStatus.Active);
 
-        Student? legacyStudent = _context.Students
-            .Include(s => s.Hostel)
-            .Include(s => s.Bed)
-            .ThenInclude(b => b!.Room)
-            .FirstOrDefault(s => s.UserId == userId);
-
         OwnerProfile? hostelOwner = null;
-        int? activeHostelId = activeMembership?.HostelId ?? (legacyStudent?.IsActive == true ? legacyStudent.HostelId : null);
-        if (activeHostelId.HasValue)
+        if (activeMembership?.Hostel != null && !string.IsNullOrEmpty(activeMembership.Hostel.OwnerId))
         {
-            string? ownerId = activeMembership?.Hostel?.OwnerId ?? legacyStudent?.Hostel?.OwnerId;
-            if (!string.IsNullOrEmpty(ownerId))
-            {
-                hostelOwner = _context.OwnerProfiles.FirstOrDefault(o => o.UserId == ownerId);
-            }
+            hostelOwner = _context.OwnerProfiles.FirstOrDefault(o => o.UserId == activeMembership.Hostel.OwnerId);
         }
 
         List<HostelMembership> pastMemberships = _context.HostelMemberships
@@ -76,14 +65,7 @@ public class ResidentController : Controller
 
         if (activeMembership != null)
         {
-            nextDueDate = BillingRules.GetEffectiveDueDate(activeMembership.JoiningDate, activeMembership.NextDueDate ?? legacyStudent?.NextDueDate);
-            var dueStatus = BillingRules.GetDueStatus(nextDueDate.Value, isActiveStay: true);
-            dueStatusText = dueStatus.StatusText;
-            dueBadgeClass = dueStatus.BadgeClass;
-        }
-        else if (legacyStudent != null && legacyStudent.IsActive)
-        {
-            nextDueDate = BillingRules.GetEffectiveDueDate(legacyStudent.JoinDate, legacyStudent.NextDueDate);
+            nextDueDate = BillingRules.GetEffectiveDueDate(activeMembership.JoiningDate, activeMembership.NextDueDate);
             var dueStatus = BillingRules.GetDueStatus(nextDueDate.Value, isActiveStay: true);
             dueStatusText = dueStatus.StatusText;
             dueBadgeClass = dueStatus.BadgeClass;
@@ -93,7 +75,6 @@ public class ResidentController : Controller
         {
             Profile = profile,
             ActiveMembership = activeMembership,
-            LegacyStudent = legacyStudent,
             HostelOwner = hostelOwner,
             PastMemberships = pastMemberships,
             PendingInvitationCount = pendingInvites,

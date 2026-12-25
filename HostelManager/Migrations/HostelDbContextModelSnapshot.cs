@@ -254,9 +254,6 @@ namespace HostelManager.Migrations
                     b.Property<DateTime>("JoiningDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("LegacyStudentId")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("MonthlyFee")
                         .HasColumnType("decimal(10,2)");
 
@@ -288,8 +285,6 @@ namespace HostelManager.Migrations
                     b.HasIndex("BedId");
 
                     b.HasIndex("HostelId");
-
-                    b.HasIndex("LegacyStudentId");
 
                     b.HasIndex("RoomId");
 
@@ -415,6 +410,9 @@ namespace HostelManager.Migrations
                     b.Property<DateTime?>("DueDateBefore")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("HostelMembershipId")
+                        .HasColumnType("int");
+
                     b.Property<int>("MonthsPaid")
                         .HasColumnType("int");
 
@@ -433,12 +431,9 @@ namespace HostelManager.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("HostelMembershipId");
 
                     b.ToTable("Payments");
                 });
@@ -454,6 +449,9 @@ namespace HostelManager.Migrations
                     b.Property<DateTime?>("ForDueDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("HostelMembershipId")
+                        .HasColumnType("int");
+
                     b.Property<string>("OwnerId")
                         .HasColumnType("nvarchar(max)");
 
@@ -465,10 +463,9 @@ namespace HostelManager.Migrations
                     b.Property<DateTime>("SentOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("StudentId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
+
+                    b.HasIndex("HostelMembershipId");
 
                     b.ToTable("ReminderLogs");
                 });
@@ -676,68 +673,6 @@ namespace HostelManager.Migrations
                     b.HasIndex("RoomId");
 
                     b.ToTable("RoomImages");
-                });
-
-            modelBuilder.Entity("HostelManager.Models.Student", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("BedId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<int>("HostelId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("JoinDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("MonthlyFee")
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("NextDueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Phone")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
-
-                    b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BedId")
-                        .IsUnique()
-                        .HasFilter("[BedId] IS NOT NULL");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("HostelId");
-
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasFilter("[UserId] IS NOT NULL");
-
-                    b.ToTable("Students");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -1018,11 +953,6 @@ namespace HostelManager.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("HostelManager.Models.Student", "LegacyStudent")
-                        .WithMany()
-                        .HasForeignKey("LegacyStudentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("HostelManager.Models.Room", "Room")
                         .WithMany()
                         .HasForeignKey("RoomId")
@@ -1032,8 +962,6 @@ namespace HostelManager.Migrations
                     b.Navigation("Bed");
 
                     b.Navigation("Hostel");
-
-                    b.Navigation("LegacyStudent");
 
                     b.Navigation("Room");
                 });
@@ -1060,13 +988,22 @@ namespace HostelManager.Migrations
 
             modelBuilder.Entity("HostelManager.Models.Payment", b =>
                 {
-                    b.HasOne("HostelManager.Models.Student", "Student")
-                        .WithMany("Payments")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
+                        .WithMany()
+                        .HasForeignKey("HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
-                    b.Navigation("Student");
+                    b.Navigation("HostelMembership");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.ReminderLog", b =>
+                {
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
+                        .WithMany()
+                        .HasForeignKey("HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("HostelMembership");
                 });
 
             modelBuilder.Entity("HostelManager.Models.ResidentInvitation", b =>
@@ -1127,29 +1064,6 @@ namespace HostelManager.Migrations
                     b.Navigation("Room");
                 });
 
-            modelBuilder.Entity("HostelManager.Models.Student", b =>
-                {
-                    b.HasOne("HostelManager.Models.Bed", "Bed")
-                        .WithOne("Student")
-                        .HasForeignKey("HostelManager.Models.Student", "BedId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("HostelManager.Models.Hostel", "Hostel")
-                        .WithMany("Students")
-                        .HasForeignKey("HostelId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
-                        .WithOne()
-                        .HasForeignKey("HostelManager.Models.Student", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Bed");
-
-                    b.Navigation("Hostel");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -1201,18 +1115,11 @@ namespace HostelManager.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("HostelManager.Models.Bed", b =>
-                {
-                    b.Navigation("Student");
-                });
-
             modelBuilder.Entity("HostelManager.Models.Hostel", b =>
                 {
                     b.Navigation("Images");
 
                     b.Navigation("Rooms");
-
-                    b.Navigation("Students");
                 });
 
             modelBuilder.Entity("HostelManager.Models.HostelMembership", b =>
@@ -1225,11 +1132,6 @@ namespace HostelManager.Migrations
                     b.Navigation("Beds");
 
                     b.Navigation("RoomImages");
-                });
-
-            modelBuilder.Entity("HostelManager.Models.Student", b =>
-                {
-                    b.Navigation("Payments");
                 });
 #pragma warning restore 612, 618
         }

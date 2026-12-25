@@ -38,13 +38,13 @@ public class ReminderController : Controller
         // Only check and send reminders for THIS owner's hostels (BR20, BR25).
         ReminderRunResult result = await _runner.RunAsync(ownerId);
 
-        if (result.StudentEmailsSent == 0 && result.OwnerSummariesSent == 0)
+        if (result.ResidentEmailsSent == 0 && result.OwnerSummariesSent == 0)
         {
             TempData["Success"] = "Reminder check finished: no new reminders needed today (or already sent today).";
         }
         else
         {
-            TempData["Success"] = $"Reminder check finished: {result.StudentEmailsSent} student reminder(s) and {result.OwnerSummariesSent} owner summary email(s) sent/logged.";
+            TempData["Success"] = $"Reminder check finished: {result.ResidentEmailsSent} resident reminder(s) and {result.OwnerSummariesSent} owner summary email(s) sent/logged.";
         }
 
         return RedirectToAction("Index");

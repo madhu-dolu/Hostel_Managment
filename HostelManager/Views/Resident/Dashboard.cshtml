@@ -1,8 +1,8 @@
 @model HostelManager.Models.ViewModels.ResidentDashboardViewModel
 @{
     ViewData["Title"] = "Resident Dashboard";
-    string residentName = Model.Profile?.FullName ?? Model.LegacyStudent?.Name ?? "Resident";
-    bool hasActiveStay = Model.ActiveMembership != null || (Model.LegacyStudent != null && Model.LegacyStudent.IsActive);
+    string residentName = Model.Profile?.FullName ?? "Resident";
+    bool hasActiveStay = Model.ActiveMembership != null;
 }
 
 <div class="card mb-4">
@@ -49,12 +49,12 @@
 }
 else
 {
-    string hostelName = Model.ActiveMembership?.Hostel?.Name ?? Model.LegacyStudent?.Hostel?.Name ?? "-";
-    string hostelAddress = Model.ActiveMembership?.Hostel?.Address ?? Model.LegacyStudent?.Hostel?.Address ?? "-";
-    string wardenName = Model.ActiveMembership?.Hostel?.WardenName ?? Model.LegacyStudent?.Hostel?.WardenName ?? "-";
-    string roomNumber = Model.ActiveMembership?.Room?.RoomNumber ?? Model.LegacyStudent?.Bed?.Room?.RoomNumber ?? "-";
-    string bedNumber = Model.ActiveMembership?.Bed?.BedNumber.ToString() ?? Model.LegacyStudent?.Bed?.BedNumber.ToString() ?? "-";
-    DateTime joiningDate = Model.ActiveMembership?.JoiningDate ?? Model.LegacyStudent?.JoinDate ?? DateTime.Today;
+    string hostelName = Model.ActiveMembership?.Hostel?.Name ?? "-";
+    string hostelAddress = Model.ActiveMembership?.Hostel?.Address ?? "-";
+    string wardenName = Model.ActiveMembership?.Hostel?.WardenName ?? "-";
+    string roomNumber = Model.ActiveMembership?.Room?.RoomNumber ?? "-";
+    string bedNumber = Model.ActiveMembership?.Bed?.BedNumber.ToString() ?? "-";
+    DateTime joiningDate = Model.ActiveMembership?.JoiningDate ?? DateTime.Today;
 
     <div class="row g-4 mb-4">
         <div class="col-12 col-lg-7">

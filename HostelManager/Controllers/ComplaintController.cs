@@ -41,21 +41,12 @@ public class ComplaintController : Controller
             return (activeMembership.HostelId, activeMembership.Id, activeMembership.Hostel?.Name ?? "Your Hostel");
         }
 
-        Student? legacyStudent = _context.Students
-            .Include(s => s.Hostel)
-            .FirstOrDefault(s => s.UserId == userId && s.IsActive);
-
-        if (legacyStudent != null)
-        {
-            return (legacyStudent.HostelId, null, legacyStudent.Hostel?.Name ?? "Your Hostel");
-        }
-
         return (null, null, string.Empty);
     }
 
     // ==================== RESIDENT ACTIONS ====================
 
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult MyComplaints()
     {
@@ -75,7 +66,7 @@ public class ComplaintController : Controller
         return View(complaints);
     }
 
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult Create()
     {
@@ -90,7 +81,7 @@ public class ComplaintController : Controller
         return View(new ComplaintCreateViewModel());
     }
 
-    [Authorize(Roles = "Resident,Student")]
+    [Authorize(Roles = "Resident")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(ComplaintCreateViewModel model)
@@ -199,7 +190,7 @@ public class ComplaintController : Controller
         }
 
         bool isAllowedOwner = User.IsInRole("Owner") && complaint.Hostel.OwnerId == userId;
-        bool isAllowedResident = (User.IsInRole("Resident") || User.IsInRole("Student")) && complaint.UserId == userId;
+        bool isAllowedResident = User.IsInRole("Resident") && complaint.UserId == userId;
         if (!isAllowedOwner && !isAllowedResident)
         {
             return NotFound();

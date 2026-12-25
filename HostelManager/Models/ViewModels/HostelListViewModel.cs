@@ -12,5 +12,5 @@ public class HostelListViewModel
 
     public int RoomCount { get; set; }
     public int BedCount { get; set; }
-    public int ActiveStudentCount { get; set; }
+    public int ActiveResidentCount { get; set; }
 }

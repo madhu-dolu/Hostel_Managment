@@ -201,17 +201,13 @@ public class AccountController : Controller
                 return Redirect(returnUrl);
             }
 
-            // Send Residents to Resident Dashboard, legacy Students to My Dashboard, and Owners to Owner Dashboard.
+            // Send Residents to Resident Dashboard, and Owners to Owner Dashboard.
             IdentityUser? loggedInUser = await _userManager.FindByEmailAsync(model.Email.Trim());
             if (loggedInUser != null)
             {
                 if (await _userManager.IsInRoleAsync(loggedInUser, "Resident"))
                 {
                     return RedirectToAction("Dashboard", "Resident");
-                }
-                if (await _userManager.IsInRoleAsync(loggedInUser, "Student"))
-                {
-                    return RedirectToAction("MyDashboard", "Dashboard");
                 }
             }
 

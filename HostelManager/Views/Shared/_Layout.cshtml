@@ -2,7 +2,6 @@
 @inject HostelManager.Data.HostelDbContext LayoutDb
 @{
     var isOwner = User.IsInRole("Owner");
-    var isStudent = User.IsInRole("Student");
     var isResident = User.IsInRole("Resident");
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
@@ -13,27 +12,21 @@
     if (isOwner && !string.IsNullOrEmpty(currentUserId))
     {
         pendingPaymentsCount = LayoutDb.Payments
-            .Count(p => p.Status == HostelManager.Models.PaymentStatus.Pending && p.Student!.Hostel!.OwnerId == currentUserId);
+            .Count(p => p.Status == HostelManager.Models.PaymentStatus.Pending &&
+                        p.HostelMembership != null &&
+                        p.HostelMembership.Hostel!.OwnerId == currentUserId);
         var ownerProfile = LayoutDb.OwnerProfiles.FirstOrDefault(o => o.UserId == currentUserId);
         if (ownerProfile != null)
         {
             displayLabel = ownerProfile.DisplayName;
         }
     }
-    else if ((isResident || isStudent) && !string.IsNullOrEmpty(currentUserId))
+    else if (isResident && !string.IsNullOrEmpty(currentUserId))
     {
         var residentProfile = LayoutDb.ResidentProfiles.FirstOrDefault(rp => rp.UserId == currentUserId);
         if (residentProfile != null)
         {
             displayLabel = residentProfile.FullName;
-        }
-        else
-        {
-            var studentRow = LayoutDb.Students.FirstOrDefault(s => s.UserId == currentUserId);
-            if (studentRow != null)
-            {
-                displayLabel = studentRow.Name;
-            }
         }
     }
 }
@@ -208,79 +201,6 @@ else if (isResident)
                 </a>
                 <a class="nav-link-mobile @(controller == "Feedback" ? "active" : "")" asp-controller="Feedback" asp-action="MyFeedback">
                     <i class="bi bi-star" aria-hidden="true"></i> Feedback
-                </a>
-                <a class="nav-link-mobile @(controller == "Account" && action == "ChangePassword" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">
-                    <i class="bi bi-key" aria-hidden="true"></i> Change Password
-                </a>
-            </nav>
-        </div>
-    </div>
-
-    <main class="app-content">
-        <partial name="_Alerts" />
-        @RenderBody()
-    </main>
-}
-else if (isStudent)
-{
-    <header class="editorial-navbar">
-        <div class="editorial-navbar-inner">
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#studentMobileMenu" aria-label="Open menu">
-                    <i class="bi bi-list" aria-hidden="true"></i>
-                </button>
-                <a class="brand" asp-controller="Dashboard" asp-action="MyDashboard">
-                    <i class="bi bi-house-door" aria-hidden="true"></i> Hostel Manager
-                </a>
-                <nav class="editorial-nav-links d-none d-lg-flex ms-3">
-                    <a class="editorial-nav-link @(controller == "Dashboard" && action == "MyDashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="MyDashboard">
-                        <i class="bi bi-house" aria-hidden="true"></i> Home
-                    </a>
-                    <a class="editorial-nav-link @(controller == "Payment" && action == "Pay" ? "active" : "")" asp-controller="Payment" asp-action="Pay">
-                        <i class="bi bi-credit-card" aria-hidden="true"></i> Pay Fee
-                    </a>
-                    <a class="editorial-nav-link @(controller == "Payment" && action == "MyPayments" ? "active" : "")" asp-controller="Payment" asp-action="MyPayments">
-                        <i class="bi bi-clock-history" aria-hidden="true"></i> History
-                    </a>
-                    <a class="editorial-nav-link @(controller == "Account" && action == "ChangePassword" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">
-                        <i class="bi bi-key" aria-hidden="true"></i> Change Password
-                    </a>
-                </nav>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-                <a class="user-pill text-decoration-none d-none d-md-inline-flex" asp-controller="Dashboard" asp-action="MyProfile">
-                    <i class="bi bi-person-circle" aria-hidden="true"></i> @displayLabel
-                </a>
-                <form asp-controller="Account" asp-action="Logout" method="post" class="d-none d-lg-inline">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout
-                    </button>
-                </form>
-            </div>
-        </div>
-    </header>
-
-    <div class="offcanvas offcanvas-start" tabindex="-1" id="studentMobileMenu" aria-labelledby="studentMobileMenuLabel">
-        <div class="offcanvas-header border-bottom">
-            <h2 class="offcanvas-title h5 brand" id="studentMobileMenuLabel">
-                <i class="bi bi-house-door" aria-hidden="true"></i> Hostel Manager
-            </h2>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body d-flex flex-column">
-            <a class="user-pill text-decoration-none mb-3 align-self-start" asp-controller="Dashboard" asp-action="MyProfile">
-                <i class="bi bi-person-circle" aria-hidden="true"></i> @displayLabel
-            </a>
-            <nav class="flex-grow-1">
-                <a class="nav-link-mobile @(controller == "Dashboard" && action == "MyDashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="MyDashboard">
-                    <i class="bi bi-house" aria-hidden="true"></i> Home
-                </a>
-                <a class="nav-link-mobile @(controller == "Payment" && action == "Pay" ? "active" : "")" asp-controller="Payment" asp-action="Pay">
-                    <i class="bi bi-credit-card" aria-hidden="true"></i> Pay Fee
-                </a>
-                <a class="nav-link-mobile @(controller == "Payment" && action == "MyPayments" ? "active" : "")" asp-controller="Payment" asp-action="MyPayments">
-                    <i class="bi bi-clock-history" aria-hidden="true"></i> History
                 </a>
                 <a class="nav-link-mobile @(controller == "Account" && action == "ChangePassword" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">
                     <i class="bi bi-key" aria-hidden="true"></i> Change Password
