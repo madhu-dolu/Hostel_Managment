@@ -38,12 +38,6 @@ else
                                 Joining: @HostelManager.Services.UiFormat.Date(item.ProposedJoiningDate) &bull;
                                 Rent: @HostelManager.Services.UiFormat.Money(item.MonthlyFee)/mo
                             </div>
-                            @if (item.OptionalKeyDepositAmount.HasValue && item.OptionalKeyDepositAmount.Value > 0)
-                            {
-                                <div class="text-muted small">
-                                    Optional Room-Key Deposit (offline): @HostelManager.Services.UiFormat.Money(item.OptionalKeyDepositAmount.Value)
-                                </div>
-                            }
                         </div>
 
                         @if (item.Status == HostelManager.Models.InvitationStatus.Pending && item.ExpiresAt > DateTime.UtcNow)

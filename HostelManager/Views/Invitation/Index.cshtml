@@ -70,10 +70,6 @@ else
                             <div class="text-muted small">
                                 Joining: @HostelManager.Services.UiFormat.Date(item.ProposedJoiningDate) &bull;
                                 Rent: @HostelManager.Services.UiFormat.Money(item.MonthlyFee)/mo
-                                @if (item.OptionalKeyDepositAmount.HasValue && item.OptionalKeyDepositAmount.Value > 0)
-                                {
-                                    <span> &bull; Key Deposit: @HostelManager.Services.UiFormat.Money(item.OptionalKeyDepositAmount.Value) (@(item.KeyDepositCollected ? "Collected" : "Pending"))</span>
-                                }
                             </div>
                             <div class="text-muted small">
                                 Expires: @item.ExpiresAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")

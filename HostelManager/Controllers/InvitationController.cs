@@ -274,9 +274,6 @@ public class InvitationController : Controller
                 TargetUserId = targetUserId,
                 ProposedJoiningDate = model.ProposedJoiningDate.Date,
                 MonthlyFee = model.MonthlyFee,
-                OptionalKeyDepositAmount = model.OptionalKeyDepositAmount,
-                KeyDepositCollected = model.KeyDepositCollected && (model.OptionalKeyDepositAmount ?? 0) > 0,
-                KeyDepositNotes = string.IsNullOrWhiteSpace(model.KeyDepositNotes) ? null : model.KeyDepositNotes.Trim(),
                 TokenHash = tokenHash,
                 Status = InvitationStatus.Pending,
                 CreatedAt = DateTime.UtcNow,
@@ -425,33 +422,15 @@ public class InvitationController : Controller
                 RoomId = invitation.RoomId,
                 BedId = invitation.BedId,
                 JoiningDate = invitation.ProposedJoiningDate,
+                NextDueDate = BillingRules.AddPeriods(invitation.ProposedJoiningDate, 1),
                 Status = MembershipStatus.Active,
                 MonthlyFee = invitation.MonthlyFee,
-                Notes = invitation.KeyDepositNotes,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
 
             _context.HostelMemberships.Add(membership);
             _context.SaveChanges();
-
-            if (invitation.OptionalKeyDepositAmount.HasValue && invitation.OptionalKeyDepositAmount.Value > 0)
-            {
-                var keyDeposit = new KeyDepositRecord
-                {
-                    HostelMembershipId = membership.Id,
-                    Amount = invitation.OptionalKeyDepositAmount.Value,
-                    IsCollected = invitation.KeyDepositCollected,
-                    CollectedDate = invitation.KeyDepositCollected ? DateTime.Today : null,
-                    RefundStatus = invitation.KeyDepositCollected
-                        ? KeyDepositRefundStatus.Held
-                        : KeyDepositRefundStatus.NotCollected,
-                    RefundedAmount = 0,
-                    Remarks = invitation.KeyDepositNotes,
-                    UpdatedAt = DateTime.UtcNow
-                };
-                _context.KeyDepositRecords.Add(keyDeposit);
-            }
 
             invitation.Status = InvitationStatus.Accepted;
             invitation.ConfirmedAt = DateTime.UtcNow;

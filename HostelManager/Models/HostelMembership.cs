@@ -30,6 +30,9 @@ public class HostelMembership
     [DataType(DataType.Date)]
     public DateTime? VacatingDate { get; set; }
 
+    [DataType(DataType.Date)]
+    public DateTime? NextDueDate { get; set; }
+
     public MembershipStatus Status { get; set; } = MembershipStatus.Active;
 
     [Column(TypeName = "decimal(10,2)")]

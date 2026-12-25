@@ -260,6 +260,9 @@ namespace HostelManager.Migrations
                     b.Property<decimal>("MonthlyFee")
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<DateTime?>("NextDueDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");

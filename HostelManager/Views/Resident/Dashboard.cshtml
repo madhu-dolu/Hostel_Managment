@@ -55,7 +55,6 @@ else
     string roomNumber = Model.ActiveMembership?.Room?.RoomNumber ?? Model.LegacyStudent?.Bed?.Room?.RoomNumber ?? "-";
     string bedNumber = Model.ActiveMembership?.Bed?.BedNumber.ToString() ?? Model.LegacyStudent?.Bed?.BedNumber.ToString() ?? "-";
     DateTime joiningDate = Model.ActiveMembership?.JoiningDate ?? Model.LegacyStudent?.JoinDate ?? DateTime.Today;
-    var keyDeposit = Model.ActiveMembership?.KeyDeposit;
 
     <div class="row g-4 mb-4">
         <div class="col-12 col-lg-7">
@@ -78,6 +77,18 @@ else
                         <dt class="col-sm-4 text-muted">Joining Date</dt>
                         <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(joiningDate)</dd>
 
+                        @if (Model.NextDueDate.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">Next Due Date</dt>
+                            <dd class="col-sm-8">
+                                <span class="fw-semibold">@HostelManager.Services.UiFormat.Date(Model.NextDueDate.Value)</span>
+                                @if (!string.IsNullOrEmpty(Model.DueStatusText))
+                                {
+                                    <span class="status-badge @Model.DueBadgeClass ms-1">@Model.DueStatusText</span>
+                                }
+                            </dd>
+                        }
+
                         <dt class="col-sm-4 text-muted">Warden</dt>
                         <dd class="col-sm-8">@wardenName</dd>
 
@@ -98,29 +109,6 @@ else
         </div>
 
         <div class="col-12 col-lg-5">
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h2 class="h5 mb-3">Offline Room-Key Deposit</h2>
-                    @if (keyDeposit == null || keyDeposit.Amount == 0)
-                    {
-                        <p class="text-muted mb-0">No room-key deposit recorded for this stay.</p>
-                    }
-                    else
-                    {
-                        <dl class="row mb-0">
-                            <dt class="col-sm-5 text-muted">Deposit Amount</dt>
-                            <dd class="col-sm-7 fw-semibold">@HostelManager.Services.UiFormat.Money(keyDeposit.Amount)</dd>
-
-                            <dt class="col-sm-5 text-muted">Collected</dt>
-                            <dd class="col-sm-7">@(keyDeposit.IsCollected ? "Collected offline" : "Pending")</dd>
-
-                            <dt class="col-sm-5 text-muted">Refund Status</dt>
-                            <dd class="col-sm-7">@keyDeposit.RefundStatus</dd>
-                        </dl>
-                    }
-                </div>
-            </div>
-
             <div class="d-grid gap-2">
                 <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-primary">
                     <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i> Complaints
@@ -146,7 +134,6 @@ else
                             <th>Room</th>
                             <th>Joined</th>
                             <th>Vacated</th>
-                            <th>Key Deposit</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -158,9 +145,6 @@ else
                                 <td>Room @(past.Room?.RoomNumber ?? "-")</td>
                                 <td>@HostelManager.Services.UiFormat.Date(past.JoiningDate)</td>
                                 <td>@(past.VacatingDate.HasValue ? HostelManager.Services.UiFormat.Date(past.VacatingDate.Value) : "-")</td>
-                                <td class="small">
-                                    @(past.KeyDeposit != null && past.KeyDeposit.Amount > 0 ? $"{HostelManager.Services.UiFormat.Money(past.KeyDeposit.Amount)} ({past.KeyDeposit.RefundStatus})" : "None")
-                                </td>
                                 <td><span class="status-badge status-badge--neutral">@past.Status</span></td>
                             </tr>
                         }

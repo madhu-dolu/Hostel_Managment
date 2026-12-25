@@ -93,29 +93,6 @@
                     <input asp-for="ExpiryDays" type="number" min="1" max="30" class="form-control" />
                     <span asp-validation-for="ExpiryDays" class="text-danger small"></span>
                 </div>
-
-                <div class="col-12 pt-2 border-top">
-                    <h2 class="h6 mb-2">Optional Offline Room-Key Deposit</h2>
-                </div>
-
-                <div class="col-12 col-md-6">
-                    <label asp-for="OptionalKeyDepositAmount" class="form-label"></label>
-                    <input asp-for="OptionalKeyDepositAmount" type="number" step="0.01" class="form-control" placeholder="0.00 (optional)" />
-                    <span asp-validation-for="OptionalKeyDepositAmount" class="text-danger small"></span>
-                </div>
-
-                <div class="col-12 col-md-6 d-flex align-items-end">
-                    <div class="form-check mb-2">
-                        <input asp-for="KeyDepositCollected" class="form-check-input" />
-                        <label asp-for="KeyDepositCollected" class="form-check-label"></label>
-                    </div>
-                </div>
-
-                <div class="col-12">
-                    <label asp-for="KeyDepositNotes" class="form-label"></label>
-                    <textarea asp-for="KeyDepositNotes" class="form-control" rows="2" placeholder="Optional notes about room key or offline deposit"></textarea>
-                    <span asp-validation-for="KeyDepositNotes" class="text-danger small"></span>
-                </div>
             </div>
 
             <div class="form-actions-sticky">

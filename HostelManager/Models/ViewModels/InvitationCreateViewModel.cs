@@ -51,17 +51,6 @@ public class InvitationCreateViewModel
     [Display(Name = "Monthly Rent")]
     public decimal MonthlyFee { get; set; }
 
-    [Range(0, 1000000, ErrorMessage = "Key deposit must be 0 or greater.")]
-    [Display(Name = "Optional Room-Key Deposit")]
-    public decimal? OptionalKeyDepositAmount { get; set; }
-
-    [Display(Name = "Key deposit already collected offline")]
-    public bool KeyDepositCollected { get; set; }
-
-    [StringLength(500)]
-    [Display(Name = "Deposit / Onboarding Notes (Optional)")]
-    public string? KeyDepositNotes { get; set; }
-
     [Range(1, 30)]
     [Display(Name = "Invitation Valid For (Days)")]
     public int ExpiryDays { get; set; } = 7;

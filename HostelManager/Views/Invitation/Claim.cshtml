@@ -39,12 +39,6 @@ else
 
                 <dt class="col-sm-4 text-muted">Monthly Rent</dt>
                 <dd class="col-sm-8 fw-semibold">@HostelManager.Services.UiFormat.Money(Model.MonthlyFee)</dd>
-
-                @if (Model.OptionalKeyDepositAmount.HasValue && Model.OptionalKeyDepositAmount.Value > 0)
-                {
-                    <dt class="col-sm-4 text-muted">Room-Key Deposit (Offline)</dt>
-                    <dd class="col-sm-8">@HostelManager.Services.UiFormat.Money(Model.OptionalKeyDepositAmount.Value) (@(Model.KeyDepositCollected ? "Collected" : "Payable offline"))</dd>
-                }
             </dl>
 
             <div class="d-flex flex-wrap gap-2">

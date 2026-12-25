@@ -3,6 +3,9 @@
     ViewData["Title"] = "Membership Details";
     var profile = ViewBag.Profile as HostelManager.Models.ResidentProfile;
     var freeBeds = ViewBag.FreeBeds as List<SelectListItem> ?? new List<SelectListItem>();
+    DateTime nextDueDate = ViewBag.NextDueDate is DateTime d ? d : HostelManager.Services.BillingRules.AddPeriods(Model.JoiningDate, 1);
+    string dueStatusText = ViewBag.DueStatusText as string ?? string.Empty;
+    string dueBadgeClass = ViewBag.DueBadgeClass as string ?? "status-badge--neutral";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -46,6 +49,15 @@
                     <dt class="col-sm-4 text-muted">Joining Date</dt>
                     <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(Model.JoiningDate)</dd>
 
+                    <dt class="col-sm-4 text-muted">Next Due Date</dt>
+                    <dd class="col-sm-8">
+                        <span class="fw-semibold">@(Model.Status == HostelManager.Models.MembershipStatus.Active ? HostelManager.Services.UiFormat.Date(nextDueDate) : "-")</span>
+                        @if (!string.IsNullOrEmpty(dueStatusText))
+                        {
+                            <span class="status-badge @dueBadgeClass ms-1">@dueStatusText</span>
+                        }
+                    </dd>
+
                     @if (Model.VacatingDate.HasValue)
                     {
                         <dt class="col-sm-4 text-muted">Vacating Date</dt>
@@ -57,34 +69,19 @@
     </div>
 
     <div class="col-12 col-lg-6">
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h2 class="h5 mb-0">Offline Room-Key Deposit</h2>
-                    <a asp-action="KeyDeposit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Update Deposit</a>
-                </div>
-                @if (Model.KeyDeposit == null || Model.KeyDeposit.Amount == 0)
-                {
-                    <p class="text-muted mb-0">No room-key deposit recorded for this stay.</p>
-                }
-                else
-                {
-                    <dl class="row mb-0">
-                        <dt class="col-sm-5 text-muted">Amount</dt>
-                        <dd class="col-sm-7 fw-semibold">@HostelManager.Services.UiFormat.Money(Model.KeyDeposit.Amount)</dd>
-
-                        <dt class="col-sm-5 text-muted">Collected Offline</dt>
-                        <dd class="col-sm-7">@(Model.KeyDeposit.IsCollected ? "Yes" : "No")</dd>
-
-                        <dt class="col-sm-5 text-muted">Refund Status</dt>
-                        <dd class="col-sm-7">@Model.KeyDeposit.RefundStatus (@HostelManager.Services.UiFormat.Money(Model.KeyDeposit.RefundedAmount) refunded)</dd>
-                    </dl>
-                }
-            </div>
-        </div>
-
         @if (Model.Status == HostelManager.Models.MembershipStatus.Active)
         {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Change Next Due Date</h2>
+                    <form asp-action="UpdateDueDate" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2" data-disable-on-submit>
+                        @Html.AntiForgeryToken()
+                        <input type="date" name="nextDueDate" value="@nextDueDate.ToString("yyyy-MM-dd")" class="form-control w-auto" required />
+                        <button type="submit" class="btn btn-primary">Save Due Date</button>
+                    </form>
+                </div>
+            </div>
+
             <div class="card mb-3">
                 <div class="card-body">
                     <h2 class="h5 mb-3">Change Room / Bed</h2>
@@ -99,7 +96,7 @@
             <div class="card border-warning">
                 <div class="card-body">
                     <h2 class="h5 mb-2">Vacate Resident</h2>
-                    <p class="small text-muted mb-3">Releases the bed and preserves full stay history. You can record any offline key deposit refund afterward.</p>
+                    <p class="small text-muted mb-3">Releases the bed and preserves full stay history.</p>
                     <form asp-action="Vacate" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2" data-disable-on-submit>
                         @Html.AntiForgeryToken()
                         <input type="date" name="vacatingDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control w-auto" />
