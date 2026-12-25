@@ -1,0 +1,271 @@
+@model List<HostelManager.Models.ViewModels.MembershipRowViewModel>
+@{
+    ViewData["Title"] = "Resident Memberships";
+    var hostels = ViewBag.Hostels as List<SelectListItem> ?? new List<SelectListItem>();
+    int? selectedHostelId = ViewBag.SelectedHostelId as int?;
+    string selectedStatus = ViewBag.SelectedStatus as string ?? "All";
+    string search = ViewBag.Search as string ?? string.Empty;
+    int currentPage = ViewBag.Page is int p ? p : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    int totalCount = ViewBag.TotalCount is int tc ? tc : Model.Count;
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Resident Memberships",
+    Subtitle = "Filter by hostel, search residents, track 30-day due dates, and manage stays",
+    ButtonText = "Invite Resident",
+    ButtonController = "Invitation",
+    ButtonAction = "Create"
+}' />
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="membershipFilterForm" asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-12 col-md-4 col-lg-3">
+                <label for="membershipHostelSelect" class="form-label small fw-semibold">Select Hostel</label>
+                <select id="membershipHostelSelect" name="hostelId" asp-items="hostels" class="form-select">
+                    <option value="" selected="@(!selectedHostelId.HasValue ? "selected" : null)">All Hostels</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-3 col-lg-2">
+                <label for="membershipStatusSelect" class="form-label small fw-semibold">Status</label>
+                <select id="membershipStatusSelect" name="status" class="form-select">
+                    <option value="All" selected="@(selectedStatus == "All" ? "selected" : null)">All</option>
+                    <option value="Active" selected="@(selectedStatus == "Active" ? "selected" : null)">Active</option>
+                    <option value="Vacated" selected="@(selectedStatus == "Vacated" ? "selected" : null)">Vacated</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-md-5 col-lg-5">
+                <label for="membershipSearchInput" class="form-label small fw-semibold">Search Resident</label>
+                <input id="membershipSearchInput"
+                       type="text"
+                       name="search"
+                       value="@search"
+                       class="form-control"
+                       placeholder="Name, email, Resident ID (BMB-...), mobile, or room..." />
+            </div>
+
+            <div class="col-12 col-lg-2 d-flex gap-2">
+                <button type="button" id="resetMembershipFiltersBtn" class="btn btn-outline-secondary w-100">
+                    Reset Filters
+                </button>
+            </div>
+        </form>
+
+        <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top small text-muted">
+            <span id="membershipResultCount">Showing @Model.Count of @totalCount membership(s)</span>
+            <span id="membershipLoadingIndicator" class="d-none">
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Loading...
+            </span>
+        </div>
+        <div id="membershipFilterError" class="alert alert-danger mt-2 mb-0 d-none" role="alert"></div>
+    </div>
+</div>
+
+<div id="membershipEmptyState" class="@(Model.Count == 0 ? "" : "d-none")">
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-people",
+        Message = "No resident memberships match your selected hostel or search filters.",
+        ButtonText = "Invite Resident",
+        ButtonController = "Invitation",
+        ButtonAction = "Create"
+    }' />
+</div>
+
+<div id="membershipResultsCard" class="card @(Model.Count == 0 ? "d-none" : "")">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Resident</th>
+                    <th>Contact</th>
+                    <th>Hostel / Room / Bed</th>
+                    <th>Joining Date</th>
+                    <th>Next Due Date (30-Day)</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="membershipTableBody">
+                @foreach (var m in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@m.FullName</div>
+                            <div class="small text-muted">@m.AccountCode</div>
+                        </td>
+                        <td class="small">
+                            <div>@m.PhoneNumber</div>
+                            <div class="text-muted text-break">@m.Email</div>
+                        </td>
+                        <td>
+                            <div>@m.HostelName</div>
+                            <div class="small text-muted">
+                                Room @m.RoomNumber @(m.BedNumber != "-" ? $"• Bed {m.BedNumber}" : "")
+                            </div>
+                        </td>
+                        <td class="small text-nowrap">@m.JoiningDateText</td>
+                        <td class="small text-nowrap">
+                            <div>@m.NextDueDateText</div>
+                            @if (!string.IsNullOrEmpty(m.DueStatusText))
+                            {
+                                <span class="status-badge @m.DueBadgeClass">@m.DueStatusText</span>
+                            }
+                        </td>
+                        <td><span class="status-badge @m.StatusBadgeClass">@m.StatusText</span></td>
+                        <td class="text-end">
+                            <a href="@m.DetailsUrl" class="btn btn-outline-primary btn-sm">Manage</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div id="membershipPaginationBar" class="card-footer d-flex align-items-center justify-content-between @(totalPages <= 1 ? "d-none" : "")">
+        <button type="button" id="prevMembershipPage" class="btn btn-outline-secondary btn-sm" disabled="@(currentPage <= 1 ? "disabled" : null)">Previous</button>
+        <span id="membershipPageInfo" class="small text-muted">Page @currentPage of @totalPages</span>
+        <button type="button" id="nextMembershipPage" class="btn btn-outline-secondary btn-sm" disabled="@(currentPage >= totalPages ? "disabled" : null)">Next</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var hostelSelect = document.getElementById("membershipHostelSelect");
+            var statusSelect = document.getElementById("membershipStatusSelect");
+            var searchInput = document.getElementById("membershipSearchInput");
+            var resetBtn = document.getElementById("resetMembershipFiltersBtn");
+            var tableBody = document.getElementById("membershipTableBody");
+            var resultsCard = document.getElementById("membershipResultsCard");
+            var emptyState = document.getElementById("membershipEmptyState");
+            var resultCount = document.getElementById("membershipResultCount");
+            var loadingIndicator = document.getElementById("membershipLoadingIndicator");
+            var errorBox = document.getElementById("membershipFilterError");
+            var paginationBar = document.getElementById("membershipPaginationBar");
+            var prevBtn = document.getElementById("prevMembershipPage");
+            var nextBtn = document.getElementById("nextMembershipPage");
+            var pageInfo = document.getElementById("membershipPageInfo");
+
+            var currentPage = @currentPage;
+            var totalPages = @totalPages;
+            var activeController = null;
+            var searchTimer = null;
+
+            function escapeHtml(value) {
+                var div = document.createElement("div");
+                div.textContent = value == null ? "" : String(value);
+                return div.innerHTML;
+            }
+
+            function fetchMemberships(page) {
+                if (activeController) {
+                    activeController.abort();
+                }
+                activeController = new AbortController();
+
+                if (loadingIndicator) { loadingIndicator.classList.remove("d-none"); }
+                if (errorBox) { errorBox.classList.add("d-none"); }
+
+                var params = new URLSearchParams();
+                if (hostelSelect.value) { params.set("hostelId", hostelSelect.value); }
+                if (statusSelect.value) { params.set("status", statusSelect.value); }
+                if (searchInput.value.trim()) { params.set("search", searchInput.value.trim()); }
+                params.set("page", String(page || 1));
+
+                fetch("@Url.Action("Filter", "Membership")?" + params.toString(), {
+                    signal: activeController.signal
+                })
+                .then(function (resp) {
+                    if (!resp.ok) { throw new Error("Failed to load memberships."); }
+                    return resp.json();
+                })
+                .then(function (data) {
+                    currentPage = data.page || 1;
+                    totalPages = data.totalPages || 1;
+
+                    if (resultCount) {
+                        resultCount.textContent = "Showing " + data.items.length + " of " + data.totalCount + " membership(s)";
+                    }
+
+                    if (!data.items || data.items.length === 0) {
+                        resultsCard.classList.add("d-none");
+                        emptyState.classList.remove("d-none");
+                        tableBody.innerHTML = "";
+                    } else {
+                        emptyState.classList.add("d-none");
+                        resultsCard.classList.remove("d-none");
+
+                        var rowsHtml = data.items.map(function (m) {
+                            var bedSuffix = m.bedNumber && m.bedNumber !== "-" ? " &bull; Bed " + escapeHtml(m.bedNumber) : "";
+                            var dueBadge = m.dueStatusText
+                                ? '<span class="status-badge ' + escapeHtml(m.dueBadgeClass) + '">' + escapeHtml(m.dueStatusText) + '</span>'
+                                : '';
+                            return '<tr>' +
+                                '<td><div class="fw-semibold">' + escapeHtml(m.fullName) + '</div><div class="small text-muted">' + escapeHtml(m.accountCode) + '</div></td>' +
+                                '<td class="small"><div>' + escapeHtml(m.phoneNumber) + '</div><div class="text-muted text-break">' + escapeHtml(m.email) + '</div></td>' +
+                                '<td><div>' + escapeHtml(m.hostelName) + '</div><div class="small text-muted">Room ' + escapeHtml(m.roomNumber) + bedSuffix + '</div></td>' +
+                                '<td class="small text-nowrap">' + escapeHtml(m.joiningDateText) + '</td>' +
+                                '<td class="small text-nowrap"><div>' + escapeHtml(m.nextDueDateText) + '</div>' + dueBadge + '</td>' +
+                                '<td><span class="status-badge ' + escapeHtml(m.statusBadgeClass) + '">' + escapeHtml(m.statusText) + '</span></td>' +
+                                '<td class="text-end"><a href="' + escapeHtml(m.detailsUrl) + '" class="btn btn-outline-primary btn-sm">Manage</a></td>' +
+                                '</tr>';
+                        }).join("");
+
+                        tableBody.innerHTML = rowsHtml;
+                    }
+
+                    if (paginationBar) {
+                        paginationBar.classList.toggle("d-none", totalPages <= 1);
+                    }
+                    if (pageInfo) {
+                        pageInfo.textContent = "Page " + currentPage + " of " + totalPages;
+                    }
+                    if (prevBtn) { prevBtn.disabled = currentPage <= 1; }
+                    if (nextBtn) { nextBtn.disabled = currentPage >= totalPages; }
+                })
+                .catch(function (err) {
+                    if (err.name === "AbortError") { return; }
+                    if (errorBox) {
+                        errorBox.textContent = "Could not load memberships. Please try again.";
+                        errorBox.classList.remove("d-none");
+                    }
+                })
+                .finally(function () {
+                    if (loadingIndicator) { loadingIndicator.classList.add("d-none"); }
+                });
+            }
+
+            hostelSelect.addEventListener("change", function () { fetchMemberships(1); });
+            statusSelect.addEventListener("change", function () { fetchMemberships(1); });
+            searchInput.addEventListener("input", function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(function () { fetchMemberships(1); }, 250);
+            });
+            resetBtn.addEventListener("click", function () {
+                hostelSelect.value = "";
+                statusSelect.value = "All";
+                searchInput.value = "";
+                fetchMemberships(1);
+            });
+
+            if (prevBtn) {
+                prevBtn.addEventListener("click", function () {
+                    if (currentPage > 1) { fetchMemberships(currentPage - 1); }
+                });
+            }
+            if (nextBtn) {
+                nextBtn.addEventListener("click", function () {
+                    if (currentPage < totalPages) { fetchMemberships(currentPage + 1); }
+                });
+            }
+
+            document.getElementById("membershipFilterForm").addEventListener("submit", function (e) {
+                e.preventDefault();
+                fetchMemberships(1);
+            });
+        })();
+    </script>
+}

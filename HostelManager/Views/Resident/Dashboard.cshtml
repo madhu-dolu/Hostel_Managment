@@ -1,0 +1,156 @@
+@model HostelManager.Models.ViewModels.ResidentDashboardViewModel
+@{
+    ViewData["Title"] = "Resident Dashboard";
+    string residentName = Model.Profile?.FullName ?? "Resident";
+    bool hasActiveStay = Model.ActiveMembership != null;
+}
+
+<div class="card mb-4">
+    <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div>
+            <h1 class="mb-1">Hello, @residentName</h1>
+            @if (Model.Profile != null)
+            {
+                <div class="text-muted small">
+                    Account Code: <strong>@Model.Profile.AccountCode</strong>
+                </div>
+            }
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Profile" class="btn btn-outline-secondary btn-sm">Manage Profile</a>
+            <a asp-controller="Invitation" asp-action="MyInvitations" class="btn btn-outline-secondary btn-sm">
+                Pending Invitations
+                @if (Model.PendingInvitationCount > 0)
+                {
+                    <span class="badge bg-primary ms-1">@Model.PendingInvitationCount</span>
+                }
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (!hasActiveStay)
+{
+    <div class="card mb-4">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-building fs-1 text-muted d-block mb-2" aria-hidden="true"></i>
+            <h2 class="h4 mb-2">No Active Hostel Membership</h2>
+            <p class="text-muted mb-4">
+                Browse verified hostels, open a joining link shared by an owner, or share your Account Code
+                (<strong>@(Model.Profile?.AccountCode ?? "-")</strong>) with an owner to receive an invitation.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a asp-controller="Home" asp-action="Hostels" class="btn btn-primary">Browse Hostels</a>
+                <a asp-controller="Invitation" asp-action="MyInvitations" class="btn btn-outline-secondary">View Pending Invitations</a>
+                <a asp-action="Profile" class="btn btn-outline-secondary">Manage Profile</a>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    string hostelName = Model.ActiveMembership?.Hostel?.Name ?? "-";
+    string hostelAddress = Model.ActiveMembership?.Hostel?.Address ?? "-";
+    string wardenName = Model.ActiveMembership?.Hostel?.WardenName ?? "-";
+    string roomNumber = Model.ActiveMembership?.Room?.RoomNumber ?? "-";
+    string bedNumber = Model.ActiveMembership?.Bed?.BedNumber.ToString() ?? "-";
+    DateTime joiningDate = Model.ActiveMembership?.JoiningDate ?? DateTime.Today;
+
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-7">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0">Accommodation Details</h2>
+                        <span class="status-badge status-badge--success">Active</span>
+                    </div>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">Hostel</dt>
+                        <dd class="col-sm-8 fw-semibold">@hostelName</dd>
+
+                        <dt class="col-sm-4 text-muted">Address</dt>
+                        <dd class="col-sm-8 text-break">@hostelAddress</dd>
+
+                        <dt class="col-sm-4 text-muted">Room / Bed</dt>
+                        <dd class="col-sm-8 fw-semibold">Room @roomNumber &bull; Bed @bedNumber</dd>
+
+                        <dt class="col-sm-4 text-muted">Joining Date</dt>
+                        <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(joiningDate)</dd>
+
+                        @if (Model.NextDueDate.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">Next Due Date</dt>
+                            <dd class="col-sm-8">
+                                <span class="fw-semibold">@HostelManager.Services.UiFormat.Date(Model.NextDueDate.Value)</span>
+                                @if (!string.IsNullOrEmpty(Model.DueStatusText))
+                                {
+                                    <span class="status-badge @Model.DueBadgeClass ms-1">@Model.DueStatusText</span>
+                                }
+                            </dd>
+                        }
+
+                        <dt class="col-sm-4 text-muted">Warden</dt>
+                        <dd class="col-sm-8">@wardenName</dd>
+
+                        @if (Model.HostelOwner != null)
+                        {
+                            <dt class="col-sm-4 text-muted">Owner Contact</dt>
+                            <dd class="col-sm-8">
+                                @Model.HostelOwner.DisplayName
+                                @if (!string.IsNullOrWhiteSpace(Model.HostelOwner.PhoneNumber))
+                                {
+                                    <span class="text-muted small">(@Model.HostelOwner.PhoneNumber)</span>
+                                }
+                            </dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <div class="d-grid gap-2">
+                <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-primary">
+                    <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i> Complaints
+                </a>
+                <a asp-controller="Feedback" asp-action="MyFeedback" class="btn btn-outline-secondary">
+                    <i class="bi bi-star me-1" aria-hidden="true"></i> Feedback &amp; Ratings
+                </a>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.PastMemberships.Count > 0)
+{
+    <div class="card">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Previous Hostel Stays</h2>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Hostel</th>
+                            <th>Room</th>
+                            <th>Joined</th>
+                            <th>Vacated</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var past in Model.PastMemberships)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@past.Hostel?.Name</td>
+                                <td>Room @(past.Room?.RoomNumber ?? "-")</td>
+                                <td>@HostelManager.Services.UiFormat.Date(past.JoiningDate)</td>
+                                <td>@(past.VacatingDate.HasValue ? HostelManager.Services.UiFormat.Date(past.VacatingDate.Value) : "-")</td>
+                                <td><span class="status-badge status-badge--neutral">@past.Status</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

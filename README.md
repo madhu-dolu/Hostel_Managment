@@ -1,6 +1,8 @@
 # HostelManager — Multi-Owner Hostel Management System
 
- SaaS-style **ASP.NET Core MVC** web application for managing hostels, rooms, beds, students, UPI payment proof verification, and automated daily payment reminders. Multiple hostel owners can register on the same site and manage unlimited hostels with strict per-owner data isolation.
+ SaaS-style **ASP.NET Core MVC** web application for managing hostels, rooms, beds, residents (`ResidentProfile` + `HostelMembership`), invitations, UPI payment proof verification, and automated daily payment reminders. Multiple hostel owners can register on the same site and manage unlimited hostels with strict per-owner data isolation.
+
+> **Canonical Naming Rule:** `Resident` is the canonical term for a hostel occupant. `Student` is a legacy entity name and must not be introduced into new application functionality. `Student` and `Resident` must never be implemented as separate account or profile systems.
 
 ---
 
@@ -9,13 +11,14 @@
 ### Owner Side
 - **Public Owner Registration & Profile:** Owners register with their name, email, password.
 - **Public Browse & Photo Sliders:** Guests can browse hostels with multi-photo sliders and search by name or address (`Home/Hostels`), and log in to view sharing options, starting rents, and WhatsApp contact (`Home/Details`) while keeping vacancy counts private to each hostel's owner.
-- **Unlimited Hostels:** Create, edit, and delete any number of hostels (`HostelController`), with live room, bed, and active-student counts calculated via `Count()`.
-- **Owner Dashboard:** View per-hostel occupancy summaries, pending payment count, and a hostel-filterable table of active students who are due tomorrow, due today, or overdue (`DashboardController`).
-- **Complaints & Feedback Management:** Review student complaints filtered by status, reply and update status (`Open`, `InProgress`, `Resolved`), and moderate hostel feedback with soft-delete removal (`ComplaintController`, `FeedbackController`).
+- **Unlimited Hostels:** Create, edit, and delete any number of hostels (`HostelController`), with live room, bed, and active-resident counts calculated via `Count()`.
+- **Resident Invitations & Memberships:** Invite residents with cascading Hostel → Room → Bed selection, QR/token links, and manage active/vacated stays, 30-day rent due dates, and bed transfers (`InvitationController`, `MembershipController`; `/Student` redirects to `/Membership` for backward compatibility).
+- **Owner Dashboard:** View per-hostel occupancy summaries, pending payment count, and a hostel-filterable table of active residents who are due tomorrow, due today, or overdue (`DashboardController`).
+- **Complaints & Feedback Management:** Review resident complaints filtered by status, reply and update status (`Open`, `InProgress`, `Resolved`), and moderate hostel feedback with soft-delete removal (`ComplaintController`, `FeedbackController`).
 
-### Student Side
-- **My Dashboard:** Students log in with the credentials created by their owner to see only their own hostel, room, bed, monthly fee, next due date, and a live status banner (**All paid up**, **Due tomorrow**, **Due today**, or **Overdue by N days**). Students who have left see a clear notice with no payment options.
-- **Complaints & Feedback:** Active students can post complaints (max 5 `Open` at once) and submit 1–5 star feedback once every 15 days; history stays visible even after leaving or owner moderation.
+### Resident Side
+- **Resident Dashboard & Profile:** Residents register permanently (`Account/RegisterResident`), accept invitations (`Invitation/MyInvitations`), and view their active stay, room, bed, monthly fee, 30-day next due date, and status banner (`ResidentController`).
+- **Complaints & Feedback:** Active residents can post complaints (max 5 `Open` at once) and submit 1–5 star feedback once every 15 days; history stays visible even after vacating or owner moderation.
 
 ## Tech Stack
 
@@ -32,12 +35,12 @@
 ```text
 Hostel_Managment/
 ├── HostelManager/
-│   ├── Controllers/        # Account, Dashboard, OwnerProfile, Hostel, Room, Bed, Student, Payment, Reminder
-│   ├── Data/               # HostelDbContext, DbSeeder (seeds Owner & Student roles)
-│   ├── Migrations/         # EF Core database migrations
-│   ├── Models/             # Domain models, PaymentStatus enum, and ViewModels
-│   ├── Services/           # BillingRules, EmailSender, ReminderRunner, ReminderService
-│   ├── Views/              # Razor views for Owner, Student, and Account flows
+│   ├── Controllers/        # Account, Dashboard, OwnerProfile, Hostel, Room, Bed, Membership, Invitation, Resident, Payment, Reminder
+│   ├── Data/               # HostelDbContext, DbSeeder (seeds Owner & Resident roles)
+│   ├── Migrations/         # EF Core database migrations (historical Student migrations preserved; ConsolidateStudentToResident migrates forward)
+│   ├── Models/             # Domain models (ResidentProfile, HostelMembership, ResidentInvitation, etc.) and ViewModels
+│   ├── Services/           # BillingRules, EmailSender, InvitationTokenHelper, ReminderRunner, ReminderService
+│   ├── Views/              # Razor views for Owner, Resident, Membership, Invitation, and Account flows
 │   ├── wwwroot/            # Static assets and uploaded room photos (uploads/rooms)
 │   ├── PrivateUploads/     # Private payment screenshots (outside wwwroot, git-ignored)
 │   ├── appsettings.json    # LocalDB connection string and ReminderTime

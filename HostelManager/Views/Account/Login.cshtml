@@ -49,9 +49,15 @@
             </button>
         </form>
 
-        <div class="mt-4 pt-3 border-top text-center">
-            <span class="text-muted">New owner?</span>
-            <a asp-action="Register" class="fw-semibold text-decoration-underline ms-1">Create an account</a>
+        <div class="mt-4 pt-3 border-top text-center small">
+            <div class="mb-1">
+                <span class="text-muted">Looking for a hostel?</span>
+                <a asp-action="RegisterResident" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="fw-semibold text-decoration-underline ms-1">Create resident account</a>
+            </div>
+            <div>
+                <span class="text-muted">Hostel owner?</span>
+                <a asp-action="Register" class="fw-semibold text-decoration-underline ms-1">Register as owner</a>
+            </div>
         </div>
     </div>
 </div>

@@ -1,0 +1,61 @@
+@model HostelManager.Models.ViewModels.ResidentProfileEditViewModel
+@{
+    ViewData["Title"] = "Resident Profile";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "My Resident Profile", Subtitle = "Manage your permanent BookMyBed account details" }' />
+
+<div class="card form-card mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+            <div>
+                <div class="small text-muted">Your Unique Account Code (share with an owner to receive an invitation)</div>
+                <div class="h5 mb-0 fw-bold">@Model.AccountCode</div>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-copy-text="@Model.AccountCode">
+                <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy Code
+            </button>
+        </div>
+
+        <form asp-action="Profile" method="post" data-disable-on-submit>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email Address</label>
+                <div class="d-flex align-items-center gap-2">
+                    <input value="@Model.Email" class="form-control" readonly />
+                    <span class="status-badge @(Model.IsEmailVerified ? "status-badge--success" : "status-badge--neutral")">
+                        @(Model.IsEmailVerified ? "Verified" : "Unverified")
+                    </span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PhoneNumber" class="form-label"></label>
+                <div class="d-flex align-items-center gap-2">
+                    <input asp-for="PhoneNumber" type="tel" class="form-control" />
+                    <span class="status-badge @(Model.IsPhoneVerified ? "status-badge--success" : "status-badge--neutral")">
+                        @(Model.IsPhoneVerified ? "Verified" : "Unverified")
+                    </span>
+                </div>
+                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+            </div>
+
+            <div class="form-actions-sticky">
+                <a asp-action="Dashboard" class="btn btn-outline-secondary">Back to Dashboard</a>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

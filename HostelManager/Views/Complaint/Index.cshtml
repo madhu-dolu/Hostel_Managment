@@ -1,70 +1,67 @@
 @model List<HostelManager.Models.Complaint>
 @{
-    ViewData["Title"] = "Hostel Complaints";
+    ViewData["Title"] = "Resident Complaints";
     string selectedStatus = ViewBag.SelectedStatus as string ?? "";
+    var profiles = ViewBag.Profiles as Dictionary<string, string> ?? new Dictionary<string, string>();
 }
 
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
-        <h1 class="mb-1">Complaints</h1>
-        <p class="text-muted mb-0">Review and reply to complaints from students in your hostels.</p>
+        <h1 class="mb-1">Resident Complaints</h1>
+        <p class="text-muted mb-0">Review and respond to complaints from residents in your hostels.</p>
     </div>
-
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a asp-controller="Feedback" asp-action="Index" class="btn btn-outline-secondary btn-sm">View Feedback</a>
-        <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
-            <select name="status" class="form-select form-select-sm filter-select-inline" aria-label="Filter by status">
-                <option value="" selected="@(string.IsNullOrEmpty(selectedStatus) ? "selected" : null)">All Statuses</option>
-                <option value="Open" selected="@(selectedStatus == "Open" ? "selected" : null)">Open</option>
-                <option value="InProgress" selected="@(selectedStatus == "InProgress" ? "selected" : null)">In Progress</option>
-                <option value="Resolved" selected="@(selectedStatus == "Resolved" ? "selected" : null)">Resolved</option>
-            </select>
-            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
-        </form>
-    </div>
+    <form asp-action="Index" method="get" class="d-flex gap-2">
+        <select name="status" class="form-select form-select-sm filter-select-inline">
+            <option value="" selected="@(string.IsNullOrEmpty(selectedStatus) ? "selected" : null)">All Statuses</option>
+            <option value="Open" selected="@(selectedStatus == "Open" ? "selected" : null)">Open</option>
+            <option value="InProgress" selected="@(selectedStatus == "InProgress" ? "selected" : null)">In Progress</option>
+            <option value="Resolved" selected="@(selectedStatus == "Resolved" ? "selected" : null)">Resolved</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
 </div>
 
 @if (Model.Count == 0)
 {
     <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
         Icon = "bi-chat-square-text",
-        Message = "No complaints match this filter."
+        Message = "No complaints found."
     }' />
 }
 else
 {
-    <div class="d-none d-md-block card">
+    <div class="card">
         <div class="table-responsive">
             <table class="table align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Date</th>
-                        <th>Student</th>
+                        <th>Resident</th>
                         <th>Hostel</th>
-                        <th>Title</th>
+                        <th>Category / Title</th>
                         <th>Status</th>
-                        <th>Reply</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var item in Model)
                     {
+                        profiles.TryGetValue(item.UserId, out string? residentName);
                         string badgeClass = item.Status switch
                         {
                             HostelManager.Models.ComplaintStatus.Open => "status-badge--warning",
                             HostelManager.Models.ComplaintStatus.InProgress => "status-badge--info",
                             _ => "status-badge--success"
                         };
-                        string statusLabel = item.Status == HostelManager.Models.ComplaintStatus.InProgress ? "In Progress" : item.Status.ToString();
-
                         <tr>
-                            <td class="text-nowrap small">@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
-                            <td>@(item.Student?.Name ?? "-")</td>
+                            <td class="small">@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                            <td>@(residentName ?? "Resident")</td>
                             <td>@(item.Hostel?.Name ?? "-")</td>
-                            <td class="text-break">@item.Title</td>
-                            <td><span class="status-badge @badgeClass">@statusLabel</span></td>
-                            <td class="small text-muted">@(string.IsNullOrWhiteSpace(item.OwnerReply) ? "No reply yet" : "Replied")</td>
+                            <td>
+                                <span class="badge bg-light text-dark border me-1">@item.Category</span>
+                                @item.Title
+                            </td>
+                            <td><span class="status-badge @badgeClass">@item.Status</span></td>
                             <td class="text-end">
                                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Open</a>
                             </td>
@@ -73,31 +70,5 @@ else
                 </tbody>
             </table>
         </div>
-    </div>
-
-    <div class="d-md-none d-flex flex-column gap-3">
-        @foreach (var item in Model)
-        {
-            string badgeClass = item.Status switch
-            {
-                HostelManager.Models.ComplaintStatus.Open => "status-badge--warning",
-                HostelManager.Models.ComplaintStatus.InProgress => "status-badge--info",
-                _ => "status-badge--success"
-            };
-            string statusLabel = item.Status == HostelManager.Models.ComplaintStatus.InProgress ? "In Progress" : item.Status.ToString();
-
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                        <h2 class="h6 mb-0 text-break">@item.Title</h2>
-                        <span class="status-badge @badgeClass">@statusLabel</span>
-                    </div>
-                    <div class="small text-muted mb-3">
-                        @(item.Student?.Name ?? "-") &bull; @(item.Hostel?.Name ?? "-") &bull; @item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
-                    </div>
-                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm w-100">Open &amp; Reply</a>
-                </div>
-            </div>
-        }
     </div>
 }

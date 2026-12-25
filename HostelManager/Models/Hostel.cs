@@ -40,8 +40,7 @@ public class Hostel
     [Display(Name = "House Rules")]
     public string? HouseRules { get; set; }
 
-    // Navigation property: one hostel has many rooms, students, and photos.
+    // Navigation property: one hostel has many rooms and photos.
     public List<Room> Rooms { get; set; } = new();
-    public List<Student> Students { get; set; } = new();
     public List<HostelImage> Images { get; set; } = new();
 }

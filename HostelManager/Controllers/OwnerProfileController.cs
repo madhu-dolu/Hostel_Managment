@@ -90,14 +90,19 @@ public class OwnerProfileController : Controller
         model.ExistingProfilePhotoFileName = profile.ProfilePhotoFileName;
         model.ExistingUpiQrFileName = profile.UpiQrFileName;
 
-        // Load this owner's hostels once with their rooms, beds, and active students.
+        // Load this owner's hostels once with their rooms, beds, and active HostelMemberships.
         List<Hostel> hostels = _context.Hostels
             .Include(h => h.Rooms)
             .ThenInclude(r => r.Beds)
-            .Include(h => h.Students)
             .Where(h => h.OwnerId == ownerId)
             .OrderBy(h => h.Name)
             .ToList();
+
+        var activeCountsByHostel = _context.HostelMemberships
+            .Where(m => m.Hostel!.OwnerId == ownerId && m.Status == MembershipStatus.Active)
+            .GroupBy(m => m.HostelId)
+            .Select(g => new { HostelId = g.Key, Count = g.Count() })
+            .ToDictionary(x => x.HostelId, x => x.Count);
 
         int totalRooms = 0;
         int totalBeds = 0;
@@ -113,8 +118,8 @@ public class OwnerProfileController : Controller
                 bedCount += room.Beds.Count;
             }
 
-            int activeStudents = hostel.Students.Count(s => s.IsActive);
-            int vacant = bedCount - activeStudents;
+            int activeResidents = activeCountsByHostel.TryGetValue(hostel.Id, out int count) ? count : 0;
+            int vacant = bedCount - activeResidents;
             if (vacant < 0)
             {
                 vacant = 0;
@@ -122,7 +127,7 @@ public class OwnerProfileController : Controller
 
             totalRooms += roomCount;
             totalBeds += bedCount;
-            filledBeds += activeStudents;
+            filledBeds += activeResidents;
 
             propertyItems.Add(new OwnerPropertyItem
             {

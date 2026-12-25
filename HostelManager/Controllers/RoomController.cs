@@ -97,19 +97,23 @@ public class RoomController : Controller
             return NotFound();
         }
 
-        // Load all rooms of this hostel with their Beds and active Students, then calculate counts using Count().
+        // Load all rooms of this hostel with their Beds and active HostelMemberships, then calculate counts using Count().
         List<Room> rooms = _context.Rooms
             .Include(r => r.Beds)
-            .ThenInclude(b => b.Student)
             .Where(r => r.HostelId == hostel.Id)
             .OrderBy(r => r.RoomNumber)
             .ToList();
+
+        var filledBedIds = _context.HostelMemberships
+            .Where(m => m.HostelId == hostel.Id && m.Status == MembershipStatus.Active && m.BedId != null)
+            .Select(m => m.BedId!.Value)
+            .ToHashSet();
 
         var model = new List<RoomListViewModel>();
         foreach (Room room in rooms)
         {
             int totalBeds = room.Beds.Count();
-            int filledBeds = room.Beds.Count(b => b.Student != null && b.Student.IsActive);
+            int filledBeds = room.Beds.Count(b => filledBedIds.Contains(b.Id));
             int availableBeds = totalBeds - filledBeds;
 
             model.Add(new RoomListViewModel
@@ -134,11 +138,10 @@ public class RoomController : Controller
     {
         string ownerId = GetOwnerId();
 
-        // Load room + hostel + beds + students + extra images, checking ownership (BR20, BR21).
+        // Load room + hostel + beds + extra images, checking ownership (BR20, BR21).
         Room? room = _context.Rooms
             .Include(r => r.Hostel)
             .Include(r => r.Beds)
-            .ThenInclude(b => b.Student)
             .Include(r => r.RoomImages)
             .FirstOrDefault(r => r.Id == id && r.Hostel!.OwnerId == ownerId);
 
@@ -147,20 +150,41 @@ public class RoomController : Controller
             return NotFound();
         }
 
+        var activeMemberships = _context.HostelMemberships
+            .Where(m => m.RoomId == room.Id && m.Status == MembershipStatus.Active && m.BedId != null)
+            .ToList();
+
+        var userIds = activeMemberships.Select(m => m.UserId).Distinct().ToList();
+        var namesByUserId = _context.ResidentProfiles
+            .Where(rp => userIds.Contains(rp.UserId))
+            .ToDictionary(rp => rp.UserId, rp => rp.FullName);
+
+        var occupancyByBedId = activeMemberships
+            .GroupBy(m => m.BedId!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
         int totalBeds = room.Beds.Count();
-        int filledBeds = room.Beds.Count(b => b.Student != null && b.Student.IsActive);
+        int filledBeds = room.Beds.Count(b => occupancyByBedId.ContainsKey(b.Id));
         int emptyBeds = totalBeds - filledBeds;
 
         var bedItems = new List<BedListItemViewModel>();
         foreach (Bed bed in room.Beds.OrderBy(b => b.BedNumber))
         {
-            bool isFilled = bed.Student != null && bed.Student.IsActive;
+            bool isFilled = occupancyByBedId.TryGetValue(bed.Id, out HostelMembership? occupant);
+            string? residentName = null;
+            if (isFilled && occupant != null)
+            {
+                residentName = namesByUserId.TryGetValue(occupant.UserId, out var fullName)
+                    ? fullName
+                    : "Resident";
+            }
+
             bedItems.Add(new BedListItemViewModel
             {
                 Id = bed.Id,
                 BedNumber = bed.BedNumber,
                 IsFilled = isFilled,
-                StudentName = isFilled ? bed.Student!.Name : null
+                ResidentName = residentName
             });
         }
 

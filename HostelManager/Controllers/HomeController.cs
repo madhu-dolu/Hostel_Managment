@@ -121,10 +121,10 @@ public class HomeController : Controller
     [HttpGet]
     public IActionResult Index(string? search)
     {
-        // Students land on My Dashboard; Owners land on the Owner Dashboard.
-        if (User.IsInRole("Student"))
+        // Residents land on Resident Dashboard; Owners land on Owner Dashboard.
+        if (User.IsInRole("Resident"))
         {
-            return RedirectToAction("MyDashboard", "Dashboard");
+            return RedirectToAction("Dashboard", "Resident");
         }
 
         if (User.IsInRole("Owner"))
@@ -153,12 +153,11 @@ public class HomeController : Controller
     [HttpGet]
     public IActionResult Details(int id)
     {
-        // Load hostel with photos, rooms->beds (for sharing text), and students (only for owner-only box).
+        // Load hostel with photos and rooms->beds.
         Hostel? hostel = _context.Hostels
             .Include(h => h.Images)
             .Include(h => h.Rooms)
             .ThenInclude(r => r.Beds)
-            .Include(h => h.Students)
             .FirstOrDefault(h => h.Id == id);
 
         if (hostel == null)
@@ -251,8 +250,9 @@ public class HomeController : Controller
         if (User.IsInRole("Owner") && hostel.OwnerId == GetUserId())
         {
             int totalBeds = hostel.Rooms.Sum(r => r.Beds.Count);
-            int activeStudents = hostel.Students.Count(s => s.IsActive);
-            int vacantBeds = totalBeds - activeStudents;
+            int activeResidents = _context.HostelMemberships
+                .Count(m => m.HostelId == hostel.Id && m.Status == MembershipStatus.Active);
+            int vacantBeds = totalBeds - activeResidents;
             if (vacantBeds < 0)
             {
                 vacantBeds = 0;

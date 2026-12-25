@@ -211,4 +211,14 @@
             </a>
         </div>
     </div>
+
+    <!-- 6. Logout -->
+    <div class="d-flex justify-content-end mt-4">
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> Logout
+            </button>
+        </form>
+    </div>
 </div>

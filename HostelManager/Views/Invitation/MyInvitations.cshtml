@@ -1,0 +1,61 @@
+@model List<HostelManager.Models.ResidentInvitation>
+@{
+    ViewData["Title"] = "My Invitations";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "My Hostel Invitations", Subtitle = "Review joining invitations sent to your account" }' />
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-envelope-open",
+        Message = "You have no hostel invitations right now. If an owner gave you a joining link, open it while logged in."
+    }' />
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            string badgeClass = item.Status switch
+            {
+                HostelManager.Models.InvitationStatus.Accepted => "status-badge--success",
+                HostelManager.Models.InvitationStatus.AwaitingOwnerConfirmation => "status-badge--info",
+                HostelManager.Models.InvitationStatus.Pending => "status-badge--warning",
+                _ => "status-badge--neutral"
+            };
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h2 class="h5 mb-0">@item.Hostel?.Name</h2>
+                                <span class="status-badge @badgeClass">@item.Status</span>
+                            </div>
+                            <div class="text-muted small">
+                                Room @item.Room?.RoomNumber &bull; Bed @item.Bed?.BedNumber &bull;
+                                Joining: @HostelManager.Services.UiFormat.Date(item.ProposedJoiningDate) &bull;
+                                Rent: @HostelManager.Services.UiFormat.Money(item.MonthlyFee)/mo
+                            </div>
+                        </div>
+
+                        @if (item.Status == HostelManager.Models.InvitationStatus.Pending && item.ExpiresAt > DateTime.UtcNow)
+                        {
+                            <div class="d-flex gap-2">
+                                <form asp-action="Accept" asp-route-id="@item.Id" method="post" data-disable-on-submit>
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+                                </form>
+                                <form asp-action="Decline" asp-route-id="@item.Id" method="post" data-disable-on-submit>
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

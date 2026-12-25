@@ -8,7 +8,7 @@ namespace HostelManager.Services;
 
 public class ReminderRunResult
 {
-    public int StudentEmailsSent { get; set; }
+    public int ResidentEmailsSent { get; set; }
     public int OwnerSummariesSent { get; set; }
 }
 
@@ -35,33 +35,42 @@ public class ReminderRunner
         var result = new ReminderRunResult();
         DateTime today = DateTime.Today;
 
-        // Only active students are checked (BR17).
-        var query = _context.Students
-            .Include(s => s.Hostel)
-            .Include(s => s.Bed)
-            .ThenInclude(b => b!.Room)
-            .Where(s => s.IsActive);
+        // Only active resident memberships are checked (BR17).
+        var query = _context.HostelMemberships
+            .Include(m => m.Hostel)
+            .Include(m => m.Room)
+            .Include(m => m.Bed)
+            .Where(m => m.Status == MembershipStatus.Active);
 
         if (!string.IsNullOrEmpty(onlyOwnerId))
         {
-            query = query.Where(s => s.Hostel!.OwnerId == onlyOwnerId);
+            query = query.Where(m => m.Hostel!.OwnerId == onlyOwnerId);
         }
 
-        List<Student> activeStudents = query.ToList();
+        List<HostelMembership> activeMemberships = query.ToList();
+        var userIds = activeMemberships.Select(m => m.UserId).Distinct().ToList();
+        var profilesByUserId = _context.ResidentProfiles
+            .Where(rp => userIds.Contains(rp.UserId))
+            .ToDictionary(rp => rp.UserId);
 
-        // Group students by OwnerId so each owner's data is handled separately (BR25).
-        var studentsByOwner = activeStudents
-            .Where(s => s.Hostel != null)
-            .GroupBy(s => s.Hostel!.OwnerId);
+        // Group memberships by OwnerId so each owner's data is handled separately (BR25).
+        var membershipsByOwner = activeMemberships
+            .Where(m => m.Hostel != null)
+            .GroupBy(m => m.Hostel!.OwnerId);
 
-        foreach (var ownerGroup in studentsByOwner)
+        foreach (var ownerGroup in membershipsByOwner)
         {
             string ownerId = ownerGroup.Key;
             var ownerSummaryLines = new List<string>();
 
-            foreach (Student student in ownerGroup)
+            foreach (HostelMembership membership in ownerGroup)
             {
-                int daysLeft = (student.NextDueDate.Date - today).Days;
+                profilesByUserId.TryGetValue(membership.UserId, out ResidentProfile? profile);
+                string residentName = profile?.FullName ?? "Resident";
+                string residentEmail = profile?.Email ?? string.Empty;
+
+                DateTime dueDate = BillingRules.GetEffectiveDueDate(membership.JoiningDate, membership.NextDueDate);
+                int daysLeft = (dueDate.Date - today).Days;
 
                 string? reminderType = null;
                 string? statusLine = null;
@@ -79,7 +88,7 @@ public class ReminderRunner
                 else if (daysLeft < 0)
                 {
                     reminderType = "Overdue";
-                    statusLine = $"Your payment is pending since {student.NextDueDate:dd MMM yyyy}.";
+                    statusLine = $"Your payment is pending since {dueDate:dd MMM yyyy}.";
                 }
 
                 // daysLeft > 1 -> no reminder needed.
@@ -88,48 +97,48 @@ public class ReminderRunner
                     continue;
                 }
 
-                string hostelName = student.Hostel?.Name ?? "-";
-                string roomNo = student.Bed?.Room?.RoomNumber ?? "-";
-                string bedNo = student.Bed != null ? student.Bed.BedNumber.ToString() : "-";
+                string hostelName = membership.Hostel?.Name ?? "-";
+                string roomNo = membership.Room?.RoomNumber ?? membership.Bed?.Room?.RoomNumber ?? "-";
+                string bedNo = membership.Bed != null ? membership.Bed.BedNumber.ToString() : "-";
 
-                // Add this student to their own owner's daily summary list.
+                // Add this resident to their own owner's daily summary list.
                 ownerSummaryLines.Add(
-                    $"- {student.Name} | Hostel: {hostelName} | Room: {roomNo} | Bed: {bedNo} | Due: {student.NextDueDate:dd MMM yyyy} | Amount: {student.MonthlyFee:0.00} ({reminderType})");
+                    $"- {residentName} | Hostel: {hostelName} | Room: {roomNo} | Bed: {bedNo} | Due: {dueDate:dd MMM yyyy} | Amount: {membership.MonthlyFee:0.00} ({reminderType})");
 
-                // Prevent duplicate student reminders on the same day.
-                bool alreadySentStudent = _context.ReminderLogs.Any(l =>
-                    l.StudentId == student.Id &&
+                // Prevent duplicate resident reminders on the same day.
+                bool alreadySentResident = _context.ReminderLogs.Any(l =>
+                    l.HostelMembershipId == membership.Id &&
                     l.ReminderType == reminderType &&
                     l.SentOn == today);
 
-                if (!alreadySentStudent)
+                if (!alreadySentResident && !string.IsNullOrWhiteSpace(residentEmail))
                 {
                     string subject = $"Hostel Fee Reminder ({reminderType}) - {hostelName}";
                     string body =
-                        $"Hello {student.Name},\n\n" +
+                        $"Hello {residentName},\n\n" +
                         $"{statusLine}\n\n" +
                         $"Hostel: {hostelName}\n" +
                         $"Room No: {roomNo}\n" +
                         $"Bed No: {bedNo}\n" +
-                        $"Due Date: {student.NextDueDate:dd MMM yyyy}\n" +
-                        $"Amount: {student.MonthlyFee:0.00}\n\n" +
+                        $"Due Date: {dueDate:dd MMM yyyy}\n" +
+                        $"Amount: {membership.MonthlyFee:0.00}\n\n" +
                         $"Please pay via UPI and upload your screenshot in HostelManager.";
 
-                    await _emailSender.SendEmailAsync(student.Email, subject, body);
+                    await _emailSender.SendEmailAsync(residentEmail, subject, body);
 
                     _context.ReminderLogs.Add(new ReminderLog
                     {
-                        StudentId = student.Id,
+                        HostelMembershipId = membership.Id,
                         ReminderType = reminderType,
-                        ForDueDate = student.NextDueDate.Date,
+                        ForDueDate = dueDate.Date,
                         SentOn = today
                     });
                     _context.SaveChanges();
-                    result.StudentEmailsSent++;
+                    result.ResidentEmailsSent++;
                 }
             }
 
-            // Send ONE daily summary email per owner listing only their own students (BR25).
+            // Send ONE daily summary email per owner listing only their own residents (BR25).
             if (ownerSummaryLines.Count > 0)
             {
                 bool alreadySentOwner = _context.ReminderLogs.Any(l =>

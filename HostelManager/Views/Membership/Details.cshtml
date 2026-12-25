@@ -1,0 +1,109 @@
+@model HostelManager.Models.HostelMembership
+@{
+    ViewData["Title"] = "Membership Details";
+    var profile = ViewBag.Profile as HostelManager.Models.ResidentProfile;
+    var freeBeds = ViewBag.FreeBeds as List<SelectListItem> ?? new List<SelectListItem>();
+    DateTime nextDueDate = ViewBag.NextDueDate is DateTime d ? d : HostelManager.Services.BillingRules.AddPeriods(Model.JoiningDate, 1);
+    string dueStatusText = ViewBag.DueStatusText as string ?? string.Empty;
+    string dueBadgeClass = ViewBag.DueBadgeClass as string ?? "status-badge--neutral";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">@(profile?.FullName ?? "Resident")</h1>
+        <span class="status-badge @(Model.Status == HostelManager.Models.MembershipStatus.Active ? "status-badge--success" : "status-badge--neutral")">@Model.Status</span>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Memberships</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Stay Information</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Account Code</dt>
+                    <dd class="col-sm-8">@(profile?.AccountCode ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8">@(profile?.Email ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted">Phone</dt>
+                    <dd class="col-sm-8">@(profile?.PhoneNumber ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted">Hostel</dt>
+                    <dd class="col-sm-8">@Model.Hostel?.Name</dd>
+
+                    <dt class="col-sm-4 text-muted">Room / Bed</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Bed != null)
+                        {
+                            <span>Room @Model.Room?.RoomNumber, Bed @Model.Bed.BedNumber</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Released (vacated)</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Joining Date</dt>
+                    <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(Model.JoiningDate)</dd>
+
+                    <dt class="col-sm-4 text-muted">Next Due Date</dt>
+                    <dd class="col-sm-8">
+                        <span class="fw-semibold">@(Model.Status == HostelManager.Models.MembershipStatus.Active ? HostelManager.Services.UiFormat.Date(nextDueDate) : "-")</span>
+                        @if (!string.IsNullOrEmpty(dueStatusText))
+                        {
+                            <span class="status-badge @dueBadgeClass ms-1">@dueStatusText</span>
+                        }
+                    </dd>
+
+                    @if (Model.VacatingDate.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Vacating Date</dt>
+                        <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(Model.VacatingDate.Value)</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        @if (Model.Status == HostelManager.Models.MembershipStatus.Active)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Change Next Due Date</h2>
+                    <form asp-action="UpdateDueDate" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2" data-disable-on-submit>
+                        @Html.AntiForgeryToken()
+                        <input type="date" name="nextDueDate" value="@nextDueDate.ToString("yyyy-MM-dd")" class="form-control w-auto" required />
+                        <button type="submit" class="btn btn-primary">Save Due Date</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5 mb-3">Change Room / Bed</h2>
+                    <form asp-action="TransferBed" asp-route-id="@Model.Id" method="post" class="d-flex gap-2" data-disable-on-submit>
+                        @Html.AntiForgeryToken()
+                        <select name="newBedId" asp-items="freeBeds" class="form-select"></select>
+                        <button type="submit" class="btn btn-outline-primary">Move</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-warning">
+                <div class="card-body">
+                    <h2 class="h5 mb-2">Vacate Resident</h2>
+                    <p class="small text-muted mb-3">Releases the bed and preserves full stay history.</p>
+                    <form asp-action="Vacate" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2" data-disable-on-submit>
+                        @Html.AntiForgeryToken()
+                        <input type="date" name="vacatingDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control w-auto" />
+                        <button type="submit" class="btn btn-warning">Mark as Vacated</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

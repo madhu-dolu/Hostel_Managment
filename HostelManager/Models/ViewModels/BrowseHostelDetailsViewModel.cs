@@ -21,7 +21,7 @@ public class BrowseHostelDetailsViewModel
     public int TotalBeds { get; set; }
     public int VacantBeds { get; set; }
 
-    // Public visible feedback summary and list (never includes student identity/contact details).
+    // Public visible feedback summary and list (never includes resident identity/contact details).
     public double? AverageRating { get; set; }
     public int FeedbackCount { get; set; }
     public bool ShowingLatestOnly { get; set; }
@@ -36,7 +36,7 @@ public class PublicFeedbackItemViewModel
     public DateTime CreatedAt { get; set; }
 }
 
-// One room type row shown on Home/Details (no room numbers, no bed status, no students).
+// One room type row shown on Home/Details (no room numbers, no bed status, no residents).
 public class BrowseRoomOptionViewModel
 {
     public string SharingText { get; set; } = string.Empty;

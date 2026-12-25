@@ -1,0 +1,107 @@
+@model List<HostelManager.Models.ResidentInvitation>
+@{
+    ViewData["Title"] = "Resident Invitations";
+    string? generatedUrl = TempData["GeneratedInviteUrl"] as string;
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Resident Invitations",
+    Subtitle = "Create secure joining links, confirm onboarding, or manage pending invitations",
+    ButtonText = "Create Invitation",
+    ButtonController = "Invitation",
+    ButtonAction = "Create"
+}' />
+
+@if (!string.IsNullOrEmpty(generatedUrl))
+{
+    <div class="card border-success mb-4">
+        <div class="card-body">
+            <div class="fw-semibold mb-2">
+                <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>Shareable Joining Link (single-use)
+            </div>
+            <div class="input-group">
+                <input type="text" class="form-control" value="@generatedUrl" readonly aria-label="Invitation link" />
+                <button type="button" class="btn btn-primary" data-copy-text="@generatedUrl">
+                    <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy Invitation Link
+                </button>
+            </div>
+            <div class="form-text">Share this link manually with the resident. Once they accept, confirm their identity here.</div>
+        </div>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-envelope-paper",
+        Message = "No resident invitations yet. Create an invitation to onboard an existing or new resident.",
+        ButtonText = "Create Invitation",
+        ButtonController = "Invitation",
+        ButtonAction = "Create"
+    }' />
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            string badgeClass = item.Status switch
+            {
+                HostelManager.Models.InvitationStatus.Accepted => "status-badge--success",
+                HostelManager.Models.InvitationStatus.AwaitingOwnerConfirmation => "status-badge--info",
+                HostelManager.Models.InvitationStatus.Pending => "status-badge--warning",
+                _ => "status-badge--neutral"
+            };
+            string statusLabel = item.Status == HostelManager.Models.InvitationStatus.AwaitingOwnerConfirmation
+                ? "Awaiting Owner Confirmation"
+                : item.Status.ToString();
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <h2 class="h5 mb-0">@item.IntendedName</h2>
+                                <span class="status-badge @badgeClass">@statusLabel</span>
+                            </div>
+                            <div class="text-muted small mb-1">
+                                <strong>@item.Hostel?.Name</strong> &bull; Room @item.Room?.RoomNumber &bull; Bed @item.Bed?.BedNumber
+                            </div>
+                            <div class="text-muted small">
+                                Joining: @HostelManager.Services.UiFormat.Date(item.ProposedJoiningDate) &bull;
+                                Rent: @HostelManager.Services.UiFormat.Money(item.MonthlyFee)/mo
+                            </div>
+                            <div class="text-muted small">
+                                Expires: @item.ExpiresAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (item.Status == HostelManager.Models.InvitationStatus.AwaitingOwnerConfirmation)
+                            {
+                                <form asp-action="Confirm" asp-route-id="@item.Id" method="post" data-disable-on-submit>
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-primary btn-sm">Confirm Onboarding</button>
+                                </form>
+                            }
+                            @if (item.Status == HostelManager.Models.InvitationStatus.Pending || item.Status == HostelManager.Models.InvitationStatus.Expired)
+                            {
+                                <form asp-action="Regenerate" asp-route-id="@item.Id" method="post" data-disable-on-submit>
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Regenerate Link</button>
+                                </form>
+                            }
+                            @if (item.Status == HostelManager.Models.InvitationStatus.Pending || item.Status == HostelManager.Models.InvitationStatus.AwaitingOwnerConfirmation)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@item.Id" method="post" data-disable-on-submit>
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

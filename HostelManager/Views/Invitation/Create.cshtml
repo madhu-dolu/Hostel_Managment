@@ -1,0 +1,245 @@
+@model HostelManager.Models.ViewModels.InvitationCreateViewModel
+@{
+    ViewData["Title"] = "Invite Resident";
+    var hostels = ViewBag.Hostels as List<SelectListItem> ?? new List<SelectListItem>();
+    var rooms = ViewBag.Rooms as List<SelectListItem> ?? new List<SelectListItem>();
+    var beds = ViewBag.Beds as List<SelectListItem> ?? new List<SelectListItem>();
+    bool hasRoomsPreloaded = rooms.Count > 0;
+    bool hasBedsPreloaded = beds.Count > 0;
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Invite Resident", Subtitle = "Select a hostel, room, and available bed to generate a secure joining link" }' />
+
+@if (hostels.Count == 0)
+{
+    <div class="alert alert-warning">
+        You have not created any hostels yet. Please add a hostel, room, and bed first.
+    </div>
+}
+
+<div class="card form-card">
+    <div class="card-body">
+        <form asp-action="Create" method="post" id="inviteResidentForm" data-disable-on-submit>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+            <div class="row g-3">
+                <!-- 1. Cascading Hostel -> Room -> Bed -->
+                <div class="col-12 col-md-4">
+                    <label asp-for="HostelId" class="form-label">Hostel <span class="text-danger">*</span></label>
+                    <select asp-for="HostelId" asp-items="hostels" id="inviteHostelSelect" class="form-select">
+                        <option value="">-- Select a hostel --</option>
+                    </select>
+                    <span asp-validation-for="HostelId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label asp-for="RoomId" class="form-label">Room <span class="text-danger">*</span></label>
+                    <select asp-for="RoomId" asp-items="rooms" id="inviteRoomSelect" class="form-select" disabled="@(!hasRoomsPreloaded ? "disabled" : null)">
+                        <option value="">@(hasRoomsPreloaded ? "-- Select a room --" : "Select a hostel first")</option>
+                    </select>
+                    <div class="form-text text-muted" id="roomStatusText"></div>
+                    <span asp-validation-for="RoomId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label asp-for="BedId" class="form-label">Bed <span class="text-danger">*</span></label>
+                    <select asp-for="BedId" asp-items="beds" id="inviteBedSelect" class="form-select" disabled="@(!hasBedsPreloaded ? "disabled" : null)">
+                        <option value="">@(hasBedsPreloaded ? "-- Select a bed --" : "Select a room first")</option>
+                    </select>
+                    <div class="form-text text-muted" id="bedStatusText"></div>
+                    <span asp-validation-for="BedId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 pt-2 border-top">
+                    <label asp-for="ExistingAccountCode" class="form-label"></label>
+                    <input asp-for="ExistingAccountCode" class="form-control" placeholder="e.g. BMB-482913 (leave blank if resident does not have an account yet)" />
+                    <div class="form-text">If the resident already registered on BookMyBed, ask for their Account Code from their Profile.</div>
+                    <span asp-validation-for="ExistingAccountCode" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="IntendedName" class="form-label">Resident Full Name <span class="text-danger">*</span></label>
+                    <input asp-for="IntendedName" class="form-control" />
+                    <span asp-validation-for="IntendedName" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="IntendedPhone" class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                    <input asp-for="IntendedPhone" type="tel" class="form-control" placeholder="e.g. 9876543210" />
+                    <span asp-validation-for="IntendedPhone" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="IntendedEmail" class="form-label"></label>
+                    <input asp-for="IntendedEmail" type="email" class="form-control" />
+                    <span asp-validation-for="IntendedEmail" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="ProposedJoiningDate" class="form-label">Proposed Joining Date <span class="text-danger">*</span></label>
+                    <input asp-for="ProposedJoiningDate" type="date" class="form-control" />
+                    <span asp-validation-for="ProposedJoiningDate" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="MonthlyFee" class="form-label">Monthly Rent <span class="text-danger">*</span></label>
+                    <input asp-for="MonthlyFee" type="number" step="0.01" class="form-control" />
+                    <span asp-validation-for="MonthlyFee" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="ExpiryDays" class="form-label"></label>
+                    <input asp-for="ExpiryDays" type="number" min="1" max="30" class="form-control" />
+                    <span asp-validation-for="ExpiryDays" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="form-actions-sticky">
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" id="inviteSubmitBtn" class="btn btn-primary" disabled="@(!hasBedsPreloaded ? "disabled" : null)">
+                    Generate Invitation Link
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var hostelSelect = document.getElementById("inviteHostelSelect");
+            var roomSelect = document.getElementById("inviteRoomSelect");
+            var bedSelect = document.getElementById("inviteBedSelect");
+            var roomStatus = document.getElementById("roomStatusText");
+            var bedStatus = document.getElementById("bedStatusText");
+            var submitBtn = document.getElementById("inviteSubmitBtn");
+
+            if (!hostelSelect || !roomSelect || !bedSelect) { return; }
+
+            function updateSubmitState() {
+                var ready = Boolean(hostelSelect.value && roomSelect.value && bedSelect.value);
+                if (submitBtn) {
+                    submitBtn.disabled = !ready;
+                }
+            }
+
+            function resetBedDropdown(placeholderText) {
+                bedSelect.innerHTML = "";
+                var opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = placeholderText;
+                bedSelect.appendChild(opt);
+                bedSelect.value = "";
+                bedSelect.disabled = true;
+                if (bedStatus) { bedStatus.textContent = ""; }
+                updateSubmitState();
+            }
+
+            function resetRoomDropdown(placeholderText) {
+                roomSelect.innerHTML = "";
+                var opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = placeholderText;
+                roomSelect.appendChild(opt);
+                roomSelect.value = "";
+                roomSelect.disabled = true;
+                if (roomStatus) { roomStatus.textContent = ""; }
+                resetBedDropdown("Select a room first");
+            }
+
+            hostelSelect.addEventListener("change", function () {
+                var hostelId = hostelSelect.value;
+                resetRoomDropdown("Select a hostel first");
+
+                if (!hostelId) { return; }
+
+                roomSelect.options[0].textContent = "Loading rooms...";
+                if (roomStatus) { roomStatus.textContent = "Loading rooms..."; }
+
+                fetch("@Url.Action("GetRooms", "Invitation")?hostelId=" + encodeURIComponent(hostelId))
+                    .then(function (resp) {
+                        if (!resp.ok) { throw new Error("Failed to load rooms"); }
+                        return resp.json();
+                    })
+                    .then(function (rooms) {
+                        roomSelect.innerHTML = "";
+                        var defaultOpt = document.createElement("option");
+                        defaultOpt.value = "";
+
+                        if (!rooms || rooms.length === 0) {
+                            defaultOpt.textContent = "No rooms available";
+                            roomSelect.appendChild(defaultOpt);
+                            roomSelect.disabled = true;
+                            if (roomStatus) { roomStatus.textContent = "No rooms found in this hostel. Add a room first."; }
+                        } else {
+                            defaultOpt.textContent = "-- Select a room --";
+                            roomSelect.appendChild(defaultOpt);
+                            rooms.forEach(function (r) {
+                                var opt = document.createElement("option");
+                                opt.value = r.id;
+                                opt.textContent = "Room " + r.roomNumber;
+                                roomSelect.appendChild(opt);
+                            });
+                            roomSelect.disabled = false;
+                            if (roomStatus) { roomStatus.textContent = ""; }
+                        }
+                        updateSubmitState();
+                    })
+                    .catch(function () {
+                        resetRoomDropdown("Could not load rooms");
+                        if (roomStatus) { roomStatus.textContent = "Error loading rooms. Please try again."; }
+                    });
+            });
+
+            roomSelect.addEventListener("change", function () {
+                var hostelId = hostelSelect.value;
+                var roomId = roomSelect.value;
+                resetBedDropdown("Select a room first");
+
+                if (!hostelId || !roomId) { return; }
+
+                bedSelect.options[0].textContent = "Loading beds...";
+                if (bedStatus) { bedStatus.textContent = "Loading beds..."; }
+
+                fetch("@Url.Action("GetBeds", "Invitation")?hostelId=" + encodeURIComponent(hostelId) + "&roomId=" + encodeURIComponent(roomId))
+                    .then(function (resp) {
+                        if (!resp.ok) { throw new Error("Failed to load beds"); }
+                        return resp.json();
+                    })
+                    .then(function (beds) {
+                        bedSelect.innerHTML = "";
+                        var defaultOpt = document.createElement("option");
+                        defaultOpt.value = "";
+
+                        if (!beds || beds.length === 0) {
+                            defaultOpt.textContent = "No available beds";
+                            bedSelect.appendChild(defaultOpt);
+                            bedSelect.disabled = true;
+                            if (bedStatus) { bedStatus.textContent = "All beds in this room are currently occupied."; }
+                        } else {
+                            defaultOpt.textContent = "-- Select a bed --";
+                            bedSelect.appendChild(defaultOpt);
+                            beds.forEach(function (b) {
+                                var opt = document.createElement("option");
+                                opt.value = b.id;
+                                opt.textContent = "Bed " + b.bedNumber;
+                                bedSelect.appendChild(opt);
+                            });
+                            bedSelect.disabled = false;
+                            if (bedStatus) { bedStatus.textContent = ""; }
+                        }
+                        updateSubmitState();
+                    })
+                    .catch(function () {
+                        resetBedDropdown("Could not load beds");
+                        if (bedStatus) { bedStatus.textContent = "Error loading beds. Please try again."; }
+                    });
+            });
+
+            bedSelect.addEventListener("change", updateSubmitState);
+            updateSubmitState();
+        })();
+    </script>
+}

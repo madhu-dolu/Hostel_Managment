@@ -1,0 +1,59 @@
+@model HostelManager.Models.ResidentInvitation?
+@{
+    ViewData["Title"] = "Review Hostel Invitation";
+    string? invalidReason = ViewBag.InvalidReason as string;
+    string? rawToken = ViewBag.RawToken as string;
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Hostel Joining Invitation", Subtitle = "Review the proposed room, bed, and joining details" }' />
+
+@if (Model == null || !string.IsNullOrEmpty(invalidReason))
+{
+    <div class="alert alert-danger" role="alert">
+        @(invalidReason ?? "This invitation link is invalid.")
+    </div>
+    <a asp-controller="Resident" asp-action="Dashboard" class="btn btn-outline-secondary">Go to Resident Dashboard</a>
+}
+else if (Model.Status != HostelManager.Models.InvitationStatus.Pending || Model.ExpiresAt <= DateTime.UtcNow)
+{
+    <div class="alert alert-warning" role="alert">
+        This invitation is currently <strong>@Model.Status</strong> and can no longer be accepted.
+    </div>
+    <a asp-controller="Resident" asp-action="Dashboard" class="btn btn-outline-secondary">Go to Resident Dashboard</a>
+}
+else
+{
+    <div class="card form-card">
+        <div class="card-body">
+            <h2 class="h4 mb-3">@Model.Hostel?.Name</h2>
+
+            <dl class="row mb-4">
+                <dt class="col-sm-4 text-muted">Address</dt>
+                <dd class="col-sm-8">@Model.Hostel?.Address</dd>
+
+                <dt class="col-sm-4 text-muted">Assigned Room / Bed</dt>
+                <dd class="col-sm-8 fw-semibold">Room @Model.Room?.RoomNumber &bull; Bed @Model.Bed?.BedNumber</dd>
+
+                <dt class="col-sm-4 text-muted">Proposed Joining Date</dt>
+                <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(Model.ProposedJoiningDate)</dd>
+
+                <dt class="col-sm-4 text-muted">Monthly Rent</dt>
+                <dd class="col-sm-8 fw-semibold">@HostelManager.Services.UiFormat.Money(Model.MonthlyFee)</dd>
+            </dl>
+
+            <div class="d-flex flex-wrap gap-2">
+                <form asp-action="Accept" asp-route-id="@Model.Id" method="post" data-disable-on-submit>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="token" value="@rawToken" />
+                    <button type="submit" class="btn btn-primary">Accept Invitation</button>
+                </form>
+
+                <form asp-action="Decline" asp-route-id="@Model.Id" method="post" data-disable-on-submit>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="token" value="@rawToken" />
+                    <button type="submit" class="btn btn-outline-danger">Decline</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}

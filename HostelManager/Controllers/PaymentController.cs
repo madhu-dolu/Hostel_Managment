@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HostelManager.Controllers;
 
-// Handles Student payment requests (Pay, MyPayments) and Owner approvals (Index, Details, Approve, Reject),
+// Handles Resident payment requests (Pay, MyPayments) and Owner approvals (Index, Details, Approve, Reject),
 // plus protected screenshot serving (BR7, BR9-BR12, BR16, BR20-BR21, BR26).
 [Authorize]
 public class PaymentController : Controller
@@ -29,13 +29,23 @@ public class PaymentController : Controller
         return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
     }
 
-    // Helper: finds the currently logged-in Student by Student.UserId (BR7).
-    private Student? GetLoggedInStudent()
+    // Helper: finds the currently logged-in Resident's active HostelMembership (BR7).
+    private HostelMembership? GetActiveMembership()
     {
         string userId = GetUserId();
-        return _context.Students
-            .Include(s => s.Hostel)
-            .FirstOrDefault(s => s.UserId == userId);
+        return _context.HostelMemberships
+            .Include(m => m.Hostel)
+            .Include(m => m.Room)
+            .Include(m => m.Bed)
+            .FirstOrDefault(m => m.UserId == userId && m.Status == MembershipStatus.Active);
+    }
+
+    private Dictionary<string, string> GetResidentNamesByUserId(IEnumerable<string?> userIds)
+    {
+        var ids = userIds.Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).Distinct().ToList();
+        return _context.ResidentProfiles
+            .Where(rp => ids.Contains(rp.UserId))
+            .ToDictionary(rp => rp.UserId, rp => rp.FullName);
     }
 
     // Helper: validates and saves a payment screenshot to PrivateUploads/payments (Section 12).
@@ -79,37 +89,34 @@ public class PaymentController : Controller
         return newFileName;
     }
 
-    // ==================== STUDENT ACTIONS ====================
+    // ==================== RESIDENT ACTIONS ====================
 
-    // GET: /Payment/Pay (Student only)
-    [Authorize(Roles = "Student")]
+    // GET: /Payment/Pay (Resident only)
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult Pay()
     {
-        Student? student = GetLoggedInStudent();
-        if (student == null)
+        HostelMembership? membership = GetActiveMembership();
+        if (membership == null || membership.Hostel == null)
         {
-            return NotFound();
+            return RedirectToAction("Dashboard", "Resident");
         }
 
-        if (!student.IsActive)
-        {
-            return RedirectToAction("MyDashboard", "Dashboard");
-        }
-
-        // Get the UPI ID of the owner of THIS student's hostel (BR16).
+        // Get the UPI ID of the owner of THIS resident's hostel (BR16).
         OwnerProfile? ownerProfile = _context.OwnerProfiles
-            .FirstOrDefault(o => o.UserId == student.Hostel!.OwnerId);
+            .FirstOrDefault(o => o.UserId == membership.Hostel.OwnerId);
 
         bool hasPending = _context.Payments
-            .Any(p => p.StudentId == student.Id && p.Status == PaymentStatus.Pending);
+            .Any(p => p.HostelMembershipId == membership.Id && p.Status == PaymentStatus.Pending);
+
+        DateTime nextDueDate = BillingRules.GetEffectiveDueDate(membership.JoiningDate, membership.NextDueDate);
 
         var model = new PaymentCreateViewModel
         {
-            HostelName = student.Hostel!.Name,
+            HostelName = membership.Hostel.Name,
             OwnerUpiId = ownerProfile?.UpiId ?? "Not set",
-            MonthlyFee = student.MonthlyFee,
-            NextDueDate = student.NextDueDate,
+            MonthlyFee = membership.MonthlyFee,
+            NextDueDate = nextDueDate,
             HasPendingPayment = hasPending,
             MonthsPaid = 1
         };
@@ -117,36 +124,33 @@ public class PaymentController : Controller
         return View(model);
     }
 
-    // POST: /Payment/Pay (Student only)
-    [Authorize(Roles = "Student")]
+    // POST: /Payment/Pay (Resident only)
+    [Authorize(Roles = "Resident")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Pay(PaymentCreateViewModel model)
     {
-        Student? student = GetLoggedInStudent();
-        if (student == null)
+        HostelMembership? membership = GetActiveMembership();
+        if (membership == null || membership.Hostel == null)
         {
-            return NotFound();
-        }
-
-        if (!student.IsActive)
-        {
-            return RedirectToAction("MyDashboard", "Dashboard");
+            return RedirectToAction("Dashboard", "Resident");
         }
 
         OwnerProfile? ownerProfile = _context.OwnerProfiles
-            .FirstOrDefault(o => o.UserId == student.Hostel!.OwnerId);
+            .FirstOrDefault(o => o.UserId == membership.Hostel.OwnerId);
 
         bool hasPending = _context.Payments
-            .Any(p => p.StudentId == student.Id && p.Status == PaymentStatus.Pending);
+            .Any(p => p.HostelMembershipId == membership.Id && p.Status == PaymentStatus.Pending);
 
-        model.HostelName = student.Hostel!.Name;
+        DateTime nextDueDate = BillingRules.GetEffectiveDueDate(membership.JoiningDate, membership.NextDueDate);
+
+        model.HostelName = membership.Hostel.Name;
         model.OwnerUpiId = ownerProfile?.UpiId ?? "Not set";
-        model.MonthlyFee = student.MonthlyFee;
-        model.NextDueDate = student.NextDueDate;
+        model.MonthlyFee = membership.MonthlyFee;
+        model.NextDueDate = nextDueDate;
         model.HasPendingPayment = hasPending;
 
-        // BR10: A student can have only one Pending request at a time.
+        // BR10: A resident can have only one Pending request at a time.
         if (hasPending)
         {
             TempData["Error"] = "You already have a pending payment request. Please wait for your owner to review it.";
@@ -166,11 +170,11 @@ public class PaymentController : Controller
         }
 
         // BR11: AmountPaid is ALWAYS calculated on the server, never from the form.
-        decimal serverAmount = student.MonthlyFee * model.MonthsPaid;
+        decimal serverAmount = membership.MonthlyFee * model.MonthsPaid;
 
         var payment = new Payment
         {
-            StudentId = student.Id,
+            HostelMembershipId = membership.Id,
             MonthsPaid = model.MonthsPaid,
             AmountPaid = serverAmount,
             RequestedOn = DateTime.Today, // Date-only (BR14)
@@ -185,19 +189,19 @@ public class PaymentController : Controller
         return RedirectToAction("MyPayments");
     }
 
-    // GET: /Payment/MyPayments (Student only)
-    [Authorize(Roles = "Student")]
+    // GET: /Payment/MyPayments (Resident only)
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult MyPayments()
     {
-        Student? student = GetLoggedInStudent();
-        if (student == null)
-        {
-            return NotFound();
-        }
+        string userId = GetUserId();
+        var membershipIds = _context.HostelMemberships
+            .Where(m => m.UserId == userId)
+            .Select(m => m.Id)
+            .ToList();
 
         List<Payment> payments = _context.Payments
-            .Where(p => p.StudentId == student.Id)
+            .Where(p => p.HostelMembershipId != null && membershipIds.Contains(p.HostelMembershipId.Value))
             .OrderByDescending(p => p.Id)
             .ToList();
 
@@ -206,7 +210,7 @@ public class PaymentController : Controller
 
     // ==================== OWNER ACTIONS ====================
 
-    // GET: /Payment (Owner only — Pending requests of MY hostels' students)
+    // GET: /Payment (Owner only — Pending requests of MY hostels' residents)
     [Authorize(Roles = "Owner")]
     [HttpGet]
     public IActionResult Index()
@@ -214,15 +218,19 @@ public class PaymentController : Controller
         string ownerId = GetUserId();
 
         List<Payment> pendingPayments = _context.Payments
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Hostel)
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Bed)
-            .ThenInclude(b => b!.Room)
-            .Where(p => p.Student!.Hostel!.OwnerId == ownerId && p.Status == PaymentStatus.Pending)
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Hostel)
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Room)
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Bed)
+            .Where(p => p.HostelMembership != null &&
+                        p.HostelMembership.Hostel!.OwnerId == ownerId &&
+                        p.Status == PaymentStatus.Pending)
             .OrderBy(p => p.RequestedOn)
             .ToList();
 
+        ViewBag.ResidentNames = GetResidentNamesByUserId(pendingPayments.Select(p => p.HostelMembership?.UserId));
         return View(pendingPayments);
     }
 
@@ -234,18 +242,22 @@ public class PaymentController : Controller
         string ownerId = GetUserId();
 
         Payment? payment = _context.Payments
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Hostel)
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Bed)
-            .ThenInclude(b => b!.Room)
-            .FirstOrDefault(p => p.Id == id && p.Student!.Hostel!.OwnerId == ownerId);
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Hostel)
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Room)
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Bed)
+            .FirstOrDefault(p => p.Id == id &&
+                                 p.HostelMembership != null &&
+                                 p.HostelMembership.Hostel!.OwnerId == ownerId);
 
         if (payment == null)
         {
             return NotFound();
         }
 
+        ViewBag.ResidentNames = GetResidentNamesByUserId(new[] { payment.HostelMembership?.UserId });
         return View(payment);
     }
 
@@ -257,13 +269,15 @@ public class PaymentController : Controller
     {
         string ownerId = GetUserId();
 
-        // Step 1: Load payment with Student and Hostel ONLY if OwnerId matches (BR21).
+        // Step 1: Load payment with HostelMembership and Hostel ONLY if OwnerId matches (BR21).
         Payment? payment = _context.Payments
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Hostel)
-            .FirstOrDefault(p => p.Id == id && p.Student!.Hostel!.OwnerId == ownerId);
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Hostel)
+            .FirstOrDefault(p => p.Id == id &&
+                                 p.HostelMembership != null &&
+                                 p.HostelMembership.Hostel!.OwnerId == ownerId);
 
-        if (payment == null)
+        if (payment == null || payment.HostelMembership == null)
         {
             return NotFound();
         }
@@ -275,14 +289,20 @@ public class PaymentController : Controller
             return RedirectToAction("Details", new { id });
         }
 
+        DateTime currentDueDate = BillingRules.GetEffectiveDueDate(
+            payment.HostelMembership.JoiningDate,
+            payment.HostelMembership.NextDueDate);
+
         // Step 3: Record the due date before approval.
-        payment.DueDateBefore = payment.Student!.NextDueDate;
+        payment.DueDateBefore = currentDueDate;
 
         // Step 4: Move NextDueDate forward from the OLD due date (Section 10).
-        payment.Student.NextDueDate = BillingRules.AddPeriods(payment.Student.NextDueDate, payment.MonthsPaid);
+        DateTime nextDueDate = BillingRules.AddPeriods(currentDueDate, payment.MonthsPaid);
+        payment.HostelMembership.NextDueDate = nextDueDate;
+        payment.HostelMembership.UpdatedAt = DateTime.UtcNow;
 
         // Step 5: Record the due date after approval.
-        payment.DueDateAfter = payment.Student.NextDueDate;
+        payment.DueDateAfter = nextDueDate;
 
         // Step 6: Mark Approved and set ApprovedOn to today.
         payment.Status = PaymentStatus.Approved;
@@ -291,7 +311,12 @@ public class PaymentController : Controller
         // Step 7: Save inside one SaveChanges call.
         _context.SaveChanges();
 
-        TempData["Success"] = $"Payment approved! {payment.Student.Name}'s next due date is now {payment.Student.NextDueDate:dd MMM yyyy}.";
+        string residentName = _context.ResidentProfiles
+            .Where(rp => rp.UserId == payment.HostelMembership.UserId)
+            .Select(rp => rp.FullName)
+            .FirstOrDefault() ?? "Resident";
+
+        TempData["Success"] = $"Payment approved! {residentName}'s next due date is now {nextDueDate:dd MMM yyyy}.";
         return RedirectToAction("Index");
     }
 
@@ -305,11 +330,13 @@ public class PaymentController : Controller
 
         // Step 1: Load with ownership check (BR21).
         Payment? payment = _context.Payments
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Hostel)
-            .FirstOrDefault(p => p.Id == id && p.Student!.Hostel!.OwnerId == ownerId);
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Hostel)
+            .FirstOrDefault(p => p.Id == id &&
+                                 p.HostelMembership != null &&
+                                 p.HostelMembership.Hostel!.OwnerId == ownerId);
 
-        if (payment == null)
+        if (payment == null || payment.HostelMembership == null)
         {
             return NotFound();
         }
@@ -325,7 +352,12 @@ public class PaymentController : Controller
         payment.RejectReason = string.IsNullOrWhiteSpace(rejectReason) ? null : rejectReason.Trim();
         _context.SaveChanges();
 
-        TempData["Success"] = $"Payment for {payment.Student!.Name} was rejected. Due date was not changed.";
+        string residentName = _context.ResidentProfiles
+            .Where(rp => rp.UserId == payment.HostelMembership.UserId)
+            .Select(rp => rp.FullName)
+            .FirstOrDefault() ?? "Resident";
+
+        TempData["Success"] = $"Payment for {residentName} was rejected. Due date was not changed.";
         return RedirectToAction("Index");
     }
 
@@ -338,20 +370,20 @@ public class PaymentController : Controller
         string userId = GetUserId();
 
         Payment? payment = _context.Payments
-            .Include(p => p.Student)
-            .ThenInclude(s => s!.Hostel)
+            .Include(p => p.HostelMembership)
+            .ThenInclude(m => m!.Hostel)
             .FirstOrDefault(p => p.Id == id);
 
-        if (payment == null || payment.Student == null || payment.Student.Hostel == null)
+        if (payment == null || payment.HostelMembership == null || payment.HostelMembership.Hostel == null)
         {
             return NotFound();
         }
 
-        // BR26: Only the Owner of that student's hostel OR the Student who owns that payment may view it.
-        bool isAllowedOwner = User.IsInRole("Owner") && payment.Student.Hostel.OwnerId == userId;
-        bool isAllowedStudent = User.IsInRole("Student") && payment.Student.UserId == userId;
+        // BR26: Only the Owner of that resident's hostel OR the Resident who owns that payment may view it.
+        bool isAllowedOwner = User.IsInRole("Owner") && payment.HostelMembership.Hostel.OwnerId == userId;
+        bool isAllowedResident = User.IsInRole("Resident") && payment.HostelMembership.UserId == userId;
 
-        if (!isAllowedOwner && !isAllowedStudent)
+        if (!isAllowedOwner && !isAllowedResident)
         {
             return NotFound();
         }

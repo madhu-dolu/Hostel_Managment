@@ -8,15 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HostelManager.Controllers;
 
-// WHY: Handles student complaint submission/history and owner complaint management with strict role & ownership isolation.
+// Resident complaints (active membership required) and Owner complaint management with strict isolation.
 [Authorize]
 public class ComplaintController : Controller
 {
-    private const int MaxOpenComplaintsPerStudent = 5;
+    private const int MaxOpenComplaintsPerResident = 5;
     private const long MaxImageBytes = 5 * 1024 * 1024;
-    private const long MaxVideoBytes = 20 * 1024 * 1024;
     private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
-    private static readonly string[] AllowedVideoExtensions = { ".mp4", ".webm", ".mov" };
 
     private readonly HostelDbContext _context;
     private readonly IWebHostEnvironment _env;
@@ -27,99 +25,84 @@ public class ComplaintController : Controller
         _env = env;
     }
 
-    // WHY: Reads the logged-in user's Identity UserId from the cookie, never from URL or form inputs.
     private string GetUserId()
     {
         return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
     }
 
-    // WHY: Finds the Student row linked to the logged-in user so StudentId and HostelId are always trusted.
-    private Student? GetLoggedInStudent()
+    private (int? HostelId, int? MembershipId, string HostelName) GetActiveStay(string userId)
     {
-        string userId = GetUserId();
-        return _context.Students
-            .Include(s => s.Hostel)
-            .FirstOrDefault(s => s.UserId == userId);
+        HostelMembership? activeMembership = _context.HostelMemberships
+            .Include(m => m.Hostel)
+            .FirstOrDefault(m => m.UserId == userId && m.Status == MembershipStatus.Active);
+
+        if (activeMembership != null)
+        {
+            return (activeMembership.HostelId, activeMembership.Id, activeMembership.Hostel?.Name ?? "Your Hostel");
+        }
+
+        return (null, null, string.Empty);
     }
 
-    // ==================== STUDENT ACTIONS ====================
+    // ==================== RESIDENT ACTIONS ====================
 
-    // WHY: Shows all complaints ever posted by this student, newest first (students cannot edit or delete).
-    [Authorize(Roles = "Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult MyComplaints()
     {
-        Student? student = GetLoggedInStudent();
-        if (student == null)
-        {
-            return NotFound();
-        }
+        string userId = GetUserId();
+        var stay = GetActiveStay(userId);
 
         List<Complaint> complaints = _context.Complaints
             .Include(c => c.Hostel)
-            .Where(c => c.StudentId == student.Id)
+            .Where(c => c.UserId == userId)
             .OrderByDescending(c => c.CreatedAt)
             .ThenByDescending(c => c.Id)
             .ToList();
 
-        int openCount = complaints.Count(c => c.Status == ComplaintStatus.Open);
-
-        ViewBag.IsActive = student.IsActive;
-        ViewBag.OpenCount = openCount;
-        ViewBag.HostelName = student.Hostel?.Name ?? "Your Hostel";
+        ViewBag.HasActiveStay = stay.HostelId.HasValue;
+        ViewBag.OpenCount = complaints.Count(c => c.Status == ComplaintStatus.Open);
+        ViewBag.HostelName = stay.HostelName;
         return View(complaints);
     }
 
-    // WHY: Shows the complaint form for active students only; left students see a clear blocked message.
-    [Authorize(Roles = "Student")]
+    [Authorize(Roles = "Resident")]
     [HttpGet]
     public IActionResult Create()
     {
-        Student? student = GetLoggedInStudent();
-        if (student == null)
-        {
-            return NotFound();
-        }
+        string userId = GetUserId();
+        var stay = GetActiveStay(userId);
 
-        int openCount = _context.Complaints
-            .Count(c => c.StudentId == student.Id && c.Status == ComplaintStatus.Open);
-
-        ViewBag.IsActive = student.IsActive;
+        int openCount = _context.Complaints.Count(c => c.UserId == userId && c.Status == ComplaintStatus.Open);
+        ViewBag.HasActiveStay = stay.HostelId.HasValue;
         ViewBag.OpenCount = openCount;
-        ViewBag.HostelName = student.Hostel?.Name ?? "Your Hostel";
+        ViewBag.HostelName = stay.HostelName;
+
         return View(new ComplaintCreateViewModel());
     }
 
-    // WHY: Saves a new complaint for an active student, enforcing the max 5 Open complaints limit.
-    [Authorize(Roles = "Student")]
+    [Authorize(Roles = "Resident")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Create(ComplaintCreateViewModel model)
     {
-        Student? student = GetLoggedInStudent();
-        if (student == null)
-        {
-            return NotFound();
-        }
+        string userId = GetUserId();
+        var stay = GetActiveStay(userId);
+        int openCount = _context.Complaints.Count(c => c.UserId == userId && c.Status == ComplaintStatus.Open);
 
-        int openCount = _context.Complaints
-            .Count(c => c.StudentId == student.Id && c.Status == ComplaintStatus.Open);
-
-        ViewBag.IsActive = student.IsActive;
+        ViewBag.HasActiveStay = stay.HostelId.HasValue;
         ViewBag.OpenCount = openCount;
-        ViewBag.HostelName = student.Hostel?.Name ?? "Your Hostel";
+        ViewBag.HostelName = stay.HostelName;
 
-        // WHY: Only active students (not marked as Left) may post complaints.
-        if (!student.IsActive)
+        if (!stay.HostelId.HasValue)
         {
-            TempData["Error"] = "You have been marked as left, so you cannot post new complaints.";
+            TempData["Error"] = "You need an active hostel membership to submit a complaint.";
             return RedirectToAction("MyComplaints");
         }
 
-        // WHY: Spam limit — at most 5 Open complaints per student at the same time.
-        if (openCount >= MaxOpenComplaintsPerStudent)
+        if (openCount >= MaxOpenComplaintsPerResident)
         {
-            ModelState.AddModelError(string.Empty, $"You already have {MaxOpenComplaintsPerStudent} open complaints. Wait for your owner to resolve one before posting another.");
+            ModelState.AddModelError(string.Empty, $"You already have {MaxOpenComplaintsPerResident} open complaints.");
             return View(model);
         }
 
@@ -128,30 +111,21 @@ public class ComplaintController : Controller
             return View(model);
         }
 
-        // WHY: Validate and save optional photo/video attachment in PrivateUploads/complaints.
         string? savedFileName = null;
         string? attachmentType = null;
+
         if (model.Attachment != null && model.Attachment.Length > 0)
         {
             string ext = Path.GetExtension(model.Attachment.FileName).ToLowerInvariant();
-            bool isImage = AllowedImageExtensions.Contains(ext);
-            bool isVideo = AllowedVideoExtensions.Contains(ext);
-
-            if (!isImage && !isVideo)
+            if (!AllowedImageExtensions.Contains(ext))
             {
-                ModelState.AddModelError(nameof(model.Attachment), "Only images (.jpg, .jpeg, .png, .webp) or videos (.mp4, .webm, .mov) are allowed.");
+                ModelState.AddModelError(nameof(model.Attachment), "Only .jpg, .jpeg, .png, and .webp photos are allowed.");
                 return View(model);
             }
 
-            if (isImage && model.Attachment.Length > MaxImageBytes)
+            if (model.Attachment.Length > MaxImageBytes)
             {
-                ModelState.AddModelError(nameof(model.Attachment), "Image size must be 5 MB or smaller.");
-                return View(model);
-            }
-
-            if (isVideo && model.Attachment.Length > MaxVideoBytes)
-            {
-                ModelState.AddModelError(nameof(model.Attachment), "Video size must be 20 MB or smaller.");
+                ModelState.AddModelError(nameof(model.Attachment), "Attachment size must be 5 MB or smaller.");
                 return View(model);
             }
 
@@ -159,20 +133,19 @@ public class ComplaintController : Controller
             Directory.CreateDirectory(folder);
 
             savedFileName = Guid.NewGuid().ToString() + ext;
-            attachmentType = isImage ? "image" : "video";
-            string fullPath = Path.Combine(folder, savedFileName);
-
-            using (var stream = new FileStream(fullPath, FileMode.Create))
+            attachmentType = "image";
+            using (var stream = new FileStream(Path.Combine(folder, savedFileName), FileMode.Create))
             {
                 model.Attachment.CopyTo(stream);
             }
         }
 
-        // WHY: StudentId, HostelId, Status, and CreatedAt are always set on the server.
         var complaint = new Complaint
         {
-            StudentId = student.Id,
-            HostelId = student.HostelId,
+            UserId = userId,
+            HostelId = stay.HostelId.Value,
+            HostelMembershipId = stay.MembershipId,
+            Category = string.IsNullOrWhiteSpace(model.Category) ? "General" : model.Category.Trim(),
             Title = model.Title.Trim(),
             Message = model.Message.Trim(),
             Status = ComplaintStatus.Open,
@@ -190,38 +163,35 @@ public class ComplaintController : Controller
         {
             if (!string.IsNullOrEmpty(savedFileName))
             {
-                string fullPath = Path.Combine(_env.ContentRootPath, "PrivateUploads", "complaints", savedFileName);
-                if (System.IO.File.Exists(fullPath))
+                string path = Path.Combine(_env.ContentRootPath, "PrivateUploads", "complaints", savedFileName);
+                if (System.IO.File.Exists(path))
                 {
-                    System.IO.File.Delete(fullPath);
+                    System.IO.File.Delete(path);
                 }
             }
             throw;
         }
 
-        TempData["Success"] = "Your complaint has been sent to the hostel owner.";
+        TempData["Success"] = "Your complaint has been submitted to the hostel owner.";
         return RedirectToAction("MyComplaints");
     }
 
-    // WHY: Serves a complaint's private attachment ONLY to the student who posted it or that hostel's owner.
     [HttpGet]
     public IActionResult Attachment(int id)
     {
         string userId = GetUserId();
-
         Complaint? complaint = _context.Complaints
-            .Include(c => c.Student)
             .Include(c => c.Hostel)
             .FirstOrDefault(c => c.Id == id);
 
-        if (complaint == null || string.IsNullOrEmpty(complaint.AttachmentFileName) || complaint.Student == null || complaint.Hostel == null)
+        if (complaint == null || string.IsNullOrEmpty(complaint.AttachmentFileName) || complaint.Hostel == null)
         {
             return NotFound();
         }
 
         bool isAllowedOwner = User.IsInRole("Owner") && complaint.Hostel.OwnerId == userId;
-        bool isAllowedStudent = User.IsInRole("Student") && complaint.Student.UserId == userId;
-        if (!isAllowedOwner && !isAllowedStudent)
+        bool isAllowedResident = User.IsInRole("Resident") && complaint.UserId == userId;
+        if (!isAllowedOwner && !isAllowedResident)
         {
             return NotFound();
         }
@@ -234,22 +204,12 @@ public class ComplaintController : Controller
         }
 
         string ext = Path.GetExtension(fullPath).ToLowerInvariant();
-        string contentType = ext switch
-        {
-            ".png" => "image/png",
-            ".webp" => "image/webp",
-            ".mp4" => "video/mp4",
-            ".webm" => "video/webm",
-            ".mov" => "video/quicktime",
-            _ => "image/jpeg"
-        };
-
-        return PhysicalFile(fullPath, contentType, enableRangeProcessing: true);
+        string contentType = ext == ".png" ? "image/png" : (ext == ".webp" ? "image/webp" : "image/jpeg");
+        return PhysicalFile(fullPath, contentType);
     }
 
     // ==================== OWNER ACTIONS ====================
 
-    // WHY: Lists all complaints for this owner's hostels only, with optional status filter, newest first.
     [Authorize(Roles = "Owner")]
     [HttpGet]
     public IActionResult Index(string? status)
@@ -258,7 +218,6 @@ public class ComplaintController : Controller
 
         var query = _context.Complaints
             .Include(c => c.Hostel)
-            .Include(c => c.Student)
             .Where(c => c.Hostel!.OwnerId == ownerId);
 
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<ComplaintStatus>(status, true, out ComplaintStatus parsedStatus))
@@ -276,19 +235,17 @@ public class ComplaintController : Controller
             .ThenByDescending(c => c.Id)
             .ToList();
 
+        ViewBag.Profiles = _context.ResidentProfiles.ToDictionary(rp => rp.UserId, rp => rp.FullName);
         return View(complaints);
     }
 
-    // WHY: Shows one complaint and the owner's reply/status form; returns 404 if owned by another owner.
     [Authorize(Roles = "Owner")]
     [HttpGet]
     public IActionResult Details(int id)
     {
         string ownerId = GetUserId();
-
         Complaint? complaint = _context.Complaints
             .Include(c => c.Hostel)
-            .Include(c => c.Student)
             .FirstOrDefault(c => c.Id == id && c.Hostel!.OwnerId == ownerId);
 
         if (complaint == null)
@@ -296,6 +253,8 @@ public class ComplaintController : Controller
             return NotFound();
         }
 
+        ResidentProfile? resident = _context.ResidentProfiles.FirstOrDefault(rp => rp.UserId == complaint.UserId);
+        ViewBag.ResidentName = resident?.FullName ?? "Resident";
         ViewBag.ReplyForm = new ComplaintReplyViewModel
         {
             ComplaintId = complaint.Id,
@@ -306,17 +265,14 @@ public class ComplaintController : Controller
         return View(complaint);
     }
 
-    // WHY: Saves the owner's reply and status change (including reopening Resolved -> Open) with ownership check.
     [Authorize(Roles = "Owner")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Reply(int id, ComplaintReplyViewModel model)
     {
         string ownerId = GetUserId();
-
         Complaint? complaint = _context.Complaints
             .Include(c => c.Hostel)
-            .Include(c => c.Student)
             .FirstOrDefault(c => c.Id == id && c.Hostel!.OwnerId == ownerId);
 
         if (complaint == null)
@@ -326,6 +282,8 @@ public class ComplaintController : Controller
 
         if (!ModelState.IsValid)
         {
+            ResidentProfile? resident = _context.ResidentProfiles.FirstOrDefault(rp => rp.UserId == complaint.UserId);
+            ViewBag.ResidentName = resident?.FullName ?? "Resident";
             model.ComplaintId = complaint.Id;
             ViewBag.ReplyForm = model;
             return View("Details", complaint);
@@ -334,16 +292,13 @@ public class ComplaintController : Controller
         DateTime now = DateTime.UtcNow;
         complaint.Status = model.Status;
         complaint.UpdatedAt = now;
-
-        string? cleanedReply = string.IsNullOrWhiteSpace(model.OwnerReply) ? null : model.OwnerReply.Trim();
-        complaint.OwnerReply = cleanedReply;
-        if (cleanedReply != null)
+        complaint.OwnerReply = string.IsNullOrWhiteSpace(model.OwnerReply) ? null : model.OwnerReply.Trim();
+        if (complaint.OwnerReply != null)
         {
             complaint.RepliedAt = now;
         }
 
         _context.SaveChanges();
-
         TempData["Success"] = "Complaint updated successfully.";
         return RedirectToAction("Details", new { id = complaint.Id });
     }

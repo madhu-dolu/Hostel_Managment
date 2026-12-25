@@ -60,10 +60,18 @@ namespace HostelManager.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("HostelId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HostelMembershipId")
                         .HasColumnType("int");
 
                     b.Property<string>("Message")
@@ -81,9 +89,6 @@ namespace HostelManager.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -92,13 +97,17 @@ namespace HostelManager.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HostelId");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("HostelMembershipId");
 
-                    b.ToTable("Complaints");
+                    b.ToTable("ResidentComplaints", (string)null);
                 });
 
             modelBuilder.Entity("HostelManager.Models.Feedback", b =>
@@ -123,22 +132,26 @@ namespace HostelManager.Migrations
                     b.Property<int>("HostelId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("HostelMembershipId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsHiddenByOwner")
                         .HasColumnType("bit");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("HostelId");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("HostelMembershipId");
 
-                    b.ToTable("Feedbacks");
+                    b.ToTable("ResidentFeedbacks", (string)null);
                 });
 
             modelBuilder.Entity("HostelManager.Models.Hostel", b =>
@@ -221,6 +234,109 @@ namespace HostelManager.Migrations
                     b.ToTable("HostelImages");
                 });
 
+            modelBuilder.Entity("HostelManager.Models.HostelMembership", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BedId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HostelId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("JoiningDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("MonthlyFee")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("NextDueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("VacatingDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BedId");
+
+                    b.HasIndex("HostelId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("HostelMemberships");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.KeyDepositRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("CollectedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HostelMembershipId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCollected")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("RefundDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RefundStatus")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RefundedAmount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostelMembershipId")
+                        .IsUnique();
+
+                    b.ToTable("KeyDepositRecords");
+                });
+
             modelBuilder.Entity("HostelManager.Models.OwnerProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -294,6 +410,9 @@ namespace HostelManager.Migrations
                     b.Property<DateTime?>("DueDateBefore")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("HostelMembershipId")
+                        .HasColumnType("int");
+
                     b.Property<int>("MonthsPaid")
                         .HasColumnType("int");
 
@@ -312,12 +431,9 @@ namespace HostelManager.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<int>("StudentId")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("HostelMembershipId");
 
                     b.ToTable("Payments");
                 });
@@ -333,6 +449,9 @@ namespace HostelManager.Migrations
                     b.Property<DateTime?>("ForDueDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("HostelMembershipId")
+                        .HasColumnType("int");
+
                     b.Property<string>("OwnerId")
                         .HasColumnType("nvarchar(max)");
 
@@ -344,12 +463,156 @@ namespace HostelManager.Migrations
                     b.Property<DateTime>("SentOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("StudentId")
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostelMembershipId");
+
+                    b.ToTable("ReminderLogs");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.ResidentInvitation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BedId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClaimedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ClaimedByUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HostelId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IntendedEmail")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("IntendedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("IntendedPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("KeyDepositCollected")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KeyDepositNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("MonthlyFee")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("OptionalKeyDepositAmount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ProposedJoiningDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TargetUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ReminderLogs");
+                    b.HasIndex("BedId");
+
+                    b.HasIndex("HostelId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("ResidentInvitations");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.ResidentProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsEmailVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPhoneVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountCode")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("ResidentProfiles");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Room", b =>
@@ -410,68 +673,6 @@ namespace HostelManager.Migrations
                     b.HasIndex("RoomId");
 
                     b.ToTable("RoomImages");
-                });
-
-            modelBuilder.Entity("HostelManager.Models.Student", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("BedId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<int>("HostelId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("JoinDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("MonthlyFee")
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("NextDueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Phone")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
-
-                    b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BedId")
-                        .IsUnique()
-                        .HasFilter("[BedId] IS NOT NULL");
-
-                    b.HasIndex("Email")
-                        .IsUnique();
-
-                    b.HasIndex("HostelId");
-
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasFilter("[UserId] IS NOT NULL");
-
-                    b.ToTable("Students");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -691,15 +892,14 @@ namespace HostelManager.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("HostelManager.Models.Student", "Student")
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
                         .WithMany()
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Hostel");
 
-                    b.Navigation("Student");
+                    b.Navigation("HostelMembership");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Feedback", b =>
@@ -710,15 +910,14 @@ namespace HostelManager.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("HostelManager.Models.Student", "Student")
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
                         .WithMany()
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Hostel");
 
-                    b.Navigation("Student");
+                    b.Navigation("HostelMembership");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Hostel", b =>
@@ -741,6 +940,43 @@ namespace HostelManager.Migrations
                     b.Navigation("Hostel");
                 });
 
+            modelBuilder.Entity("HostelManager.Models.HostelMembership", b =>
+                {
+                    b.HasOne("HostelManager.Models.Bed", "Bed")
+                        .WithMany()
+                        .HasForeignKey("BedId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HostelManager.Models.Hostel", "Hostel")
+                        .WithMany()
+                        .HasForeignKey("HostelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HostelManager.Models.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bed");
+
+                    b.Navigation("Hostel");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.KeyDepositRecord", b =>
+                {
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
+                        .WithOne("KeyDeposit")
+                        .HasForeignKey("HostelManager.Models.KeyDepositRecord", "HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("HostelMembership");
+                });
+
             modelBuilder.Entity("HostelManager.Models.OwnerProfile", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -752,13 +988,58 @@ namespace HostelManager.Migrations
 
             modelBuilder.Entity("HostelManager.Models.Payment", b =>
                 {
-                    b.HasOne("HostelManager.Models.Student", "Student")
-                        .WithMany("Payments")
-                        .HasForeignKey("StudentId")
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
+                        .WithMany()
+                        .HasForeignKey("HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("HostelMembership");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.ReminderLog", b =>
+                {
+                    b.HasOne("HostelManager.Models.HostelMembership", "HostelMembership")
+                        .WithMany()
+                        .HasForeignKey("HostelMembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("HostelMembership");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.ResidentInvitation", b =>
+                {
+                    b.HasOne("HostelManager.Models.Bed", "Bed")
+                        .WithMany()
+                        .HasForeignKey("BedId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Student");
+                    b.HasOne("HostelManager.Models.Hostel", "Hostel")
+                        .WithMany()
+                        .HasForeignKey("HostelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HostelManager.Models.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bed");
+
+                    b.Navigation("Hostel");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("HostelManager.Models.ResidentProfile", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithOne()
+                        .HasForeignKey("HostelManager.Models.ResidentProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HostelManager.Models.Room", b =>
@@ -781,29 +1062,6 @@ namespace HostelManager.Migrations
                         .IsRequired();
 
                     b.Navigation("Room");
-                });
-
-            modelBuilder.Entity("HostelManager.Models.Student", b =>
-                {
-                    b.HasOne("HostelManager.Models.Bed", "Bed")
-                        .WithOne("Student")
-                        .HasForeignKey("HostelManager.Models.Student", "BedId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("HostelManager.Models.Hostel", "Hostel")
-                        .WithMany("Students")
-                        .HasForeignKey("HostelId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
-                        .WithOne()
-                        .HasForeignKey("HostelManager.Models.Student", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Bed");
-
-                    b.Navigation("Hostel");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -857,18 +1115,16 @@ namespace HostelManager.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("HostelManager.Models.Bed", b =>
-                {
-                    b.Navigation("Student");
-                });
-
             modelBuilder.Entity("HostelManager.Models.Hostel", b =>
                 {
                     b.Navigation("Images");
 
                     b.Navigation("Rooms");
+                });
 
-                    b.Navigation("Students");
+            modelBuilder.Entity("HostelManager.Models.HostelMembership", b =>
+                {
+                    b.Navigation("KeyDeposit");
                 });
 
             modelBuilder.Entity("HostelManager.Models.Room", b =>
@@ -876,11 +1132,6 @@ namespace HostelManager.Migrations
                     b.Navigation("Beds");
 
                     b.Navigation("RoomImages");
-                });
-
-            modelBuilder.Entity("HostelManager.Models.Student", b =>
-                {
-                    b.Navigation("Payments");
                 });
 #pragma warning restore 612, 618
         }
