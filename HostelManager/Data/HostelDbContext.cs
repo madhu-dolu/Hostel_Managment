@@ -27,6 +27,14 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Payment> Payments { get; set; }
     public DbSet<ReminderLog> ReminderLogs { get; set; }
 
+    // Unified Resident Account, Membership, Key Deposit, Invitations, Complaints & Feedback.
+    public DbSet<ResidentProfile> ResidentProfiles { get; set; }
+    public DbSet<HostelMembership> HostelMemberships { get; set; }
+    public DbSet<KeyDepositRecord> KeyDepositRecords { get; set; }
+    public DbSet<ResidentInvitation> ResidentInvitations { get; set; }
+    public DbSet<Complaint> Complaints { get; set; }
+    public DbSet<Feedback> Feedbacks { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Always call base first so Identity configures AspNetUsers, AspNetRoles, etc.
@@ -135,6 +143,110 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .HasOne(p => p.Student)
             .WithMany(s => s.Payments)
             .HasForeignKey(p => p.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ResidentProfile: one profile per permanent Identity user and unique AccountCode.
+        builder.Entity<ResidentProfile>()
+            .HasIndex(rp => rp.UserId)
+            .IsUnique();
+
+        builder.Entity<ResidentProfile>()
+            .HasIndex(rp => rp.AccountCode)
+            .IsUnique();
+
+        builder.Entity<ResidentProfile>()
+            .HasOne<IdentityUser>()
+            .WithOne()
+            .HasForeignKey<ResidentProfile>(rp => rp.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // HostelMembership: preserves stay history; Restrict on all FKs.
+        builder.Entity<HostelMembership>()
+            .HasIndex(m => new { m.UserId, m.Status });
+
+        builder.Entity<HostelMembership>()
+            .HasOne(m => m.Hostel)
+            .WithMany()
+            .HasForeignKey(m => m.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<HostelMembership>()
+            .HasOne(m => m.Room)
+            .WithMany()
+            .HasForeignKey(m => m.RoomId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<HostelMembership>()
+            .HasOne(m => m.Bed)
+            .WithMany()
+            .HasForeignKey(m => m.BedId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<HostelMembership>()
+            .HasOne(m => m.LegacyStudent)
+            .WithMany()
+            .HasForeignKey(m => m.LegacyStudentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // KeyDepositRecord: 1:1 with HostelMembership, Restrict delete.
+        builder.Entity<KeyDepositRecord>()
+            .HasIndex(k => k.HostelMembershipId)
+            .IsUnique();
+
+        builder.Entity<KeyDepositRecord>()
+            .HasOne(k => k.HostelMembership)
+            .WithOne(m => m.KeyDeposit)
+            .HasForeignKey<KeyDepositRecord>(k => k.HostelMembershipId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // ResidentInvitation: unique TokenHash, Restrict delete on Hostel/Room/Bed.
+        builder.Entity<ResidentInvitation>()
+            .HasIndex(i => i.TokenHash)
+            .IsUnique();
+
+        builder.Entity<ResidentInvitation>()
+            .HasOne(i => i.Hostel)
+            .WithMany()
+            .HasForeignKey(i => i.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ResidentInvitation>()
+            .HasOne(i => i.Room)
+            .WithMany()
+            .HasForeignKey(i => i.RoomId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ResidentInvitation>()
+            .HasOne(i => i.Bed)
+            .WithMany()
+            .HasForeignKey(i => i.BedId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Complaint & Feedback: mapped to ResidentComplaints / ResidentFeedbacks with Restrict delete.
+        builder.Entity<Complaint>()
+            .ToTable("ResidentComplaints")
+            .HasOne(c => c.Hostel)
+            .WithMany()
+            .HasForeignKey(c => c.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Complaint>()
+            .HasOne(c => c.HostelMembership)
+            .WithMany()
+            .HasForeignKey(c => c.HostelMembershipId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Feedback>()
+            .ToTable("ResidentFeedbacks")
+            .HasOne(f => f.Hostel)
+            .WithMany()
+            .HasForeignKey(f => f.HostelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Feedback>()
+            .HasOne(f => f.HostelMembership)
+            .WithMany()
+            .HasForeignKey(f => f.HostelMembershipId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

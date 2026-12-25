@@ -1,12 +1,12 @@
 @model List<HostelManager.Models.Student>
 @{
-    ViewData["Title"] = "Students";
+    ViewData["Title"] = "Residents";
 }
 
 <partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
-    Title = "Students",
-    Subtitle = "Manage students across your hostels",
-    ButtonText = "Add student",
+    Title = "Residents",
+    Subtitle = "Manage residents across your hostels",
+    ButtonText = "Add resident",
     ButtonController = "Student",
     ButtonAction = "Create"
 }' />
@@ -15,8 +15,8 @@
 {
     <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
         Icon = "bi-people",
-        Message = "You have no students yet. Add your first student to assign a bed.",
-        ButtonText = "Add student",
+        Message = "You have no residents yet. Add your first resident or send an invitation.",
+        ButtonText = "Add resident",
         ButtonController = "Student",
         ButtonAction = "Create"
     }' />

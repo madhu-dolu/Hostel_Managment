@@ -1,0 +1,59 @@
+@model HostelManager.Models.ViewModels.FeedbackCreateViewModel
+@{
+    ViewData["Title"] = "Give Feedback";
+    bool hasActiveStay = ViewBag.HasActiveStay is bool b && b;
+    DateTime? nextAllowedDate = ViewBag.NextAllowedDate as DateTime?;
+    string hostelName = ViewBag.HostelName as string ?? "Your Hostel";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Give Feedback", Subtitle = hostelName }' />
+
+@if (!hasActiveStay)
+{
+    <div class="alert alert-warning">You need an active hostel membership to submit feedback.</div>
+    <a asp-action="MyFeedback" class="btn btn-outline-secondary">Back to My Feedback</a>
+}
+else if (nextAllowedDate.HasValue)
+{
+    <div class="alert alert-info">You can give feedback again on <strong>@nextAllowedDate.Value.ToString("dd MMM yyyy")</strong>.</div>
+    <a asp-action="MyFeedback" class="btn btn-outline-secondary">Back to My Feedback</a>
+}
+else
+{
+    <div class="card form-card">
+        <div class="card-body">
+            <form asp-action="Create" method="post" data-disable-on-submit>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Rating" class="form-label">Rating (1 to 5)</label>
+                    <select asp-for="Rating" class="form-select">
+                        <option value="">-- Select rating --</option>
+                        <option value="5">5 - Excellent</option>
+                        <option value="4">4 - Good</option>
+                        <option value="3">3 - Average</option>
+                        <option value="2">2 - Poor</option>
+                        <option value="1">1 - Very Poor</option>
+                    </select>
+                    <span asp-validation-for="Rating" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Comment" class="form-label"></label>
+                    <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Share your experience at this hostel..."></textarea>
+                    <span asp-validation-for="Comment" class="text-danger small"></span>
+                </div>
+
+                <div class="form-actions-sticky">
+                    <a asp-action="MyFeedback" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Submit Feedback</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

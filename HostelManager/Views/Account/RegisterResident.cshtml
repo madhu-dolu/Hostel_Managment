@@ -1,0 +1,81 @@
+@model HostelManager.Models.ViewModels.ResidentRegisterViewModel
+@{
+    ViewData["Title"] = "Create Resident Account";
+}
+
+<div class="login-page-wrap">
+    <div class="login-page-card">
+        <div class="text-center">
+            <div class="login-page-brand">
+                <i class="bi bi-house-door" aria-hidden="true"></i>
+                <span>Hostel Manager</span>
+            </div>
+            <h1 class="login-page-title">Create resident account</h1>
+            <p class="login-page-subtitle">One permanent account for students and working professionals</p>
+        </div>
+
+        <form asp-action="RegisterResident" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" data-disable-on-submit>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" placeholder="e.g. Ananya Sharma" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" type="email" class="form-control" placeholder="you@example.com" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PhoneNumber" class="form-label"></label>
+                <input asp-for="PhoneNumber" type="tel" class="form-control" placeholder="e.g. 9876543210" />
+                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Password" id="residentRegPassword" class="form-control" />
+                    <button type="button" class="btn password-toggle-btn" data-password-toggle="#residentRegPassword" aria-label="Show password">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ConfirmPassword" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="ConfirmPassword" id="residentRegConfirm" class="form-control" />
+                    <button type="button" class="btn password-toggle-btn" data-password-toggle="#residentRegConfirm" aria-label="Show password">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Create Resident Account
+            </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center small">
+            <div class="mb-1">
+                <span class="text-muted">Already have an account?</span>
+                <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="fw-semibold text-decoration-underline ms-1">Log in</a>
+            </div>
+            <div>
+                <span class="text-muted">Want to list a hostel?</span>
+                <a asp-action="Register" class="fw-semibold text-decoration-underline ms-1">Create owner account</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

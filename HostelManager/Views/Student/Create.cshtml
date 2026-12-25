@@ -1,10 +1,10 @@
 @model HostelManager.Models.ViewModels.StudentCreateViewModel
 @{
-    ViewData["Title"] = "Add Student";
+    ViewData["Title"] = "Add Resident";
     var freeBeds = ViewBag.FreeBeds as List<SelectListItem> ?? new List<SelectListItem>();
 }
 
-<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Add student", Subtitle = "Assign a free bed and create the student login" }' />
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Add resident", Subtitle = "Assign an available bed and create a legacy resident login (or use Invitations for self-registered users)" }' />
 
 @if (freeBeds.Count == 0)
 {

@@ -1,0 +1,81 @@
+@model List<HostelManager.Models.HostelMembership>
+@{
+    ViewData["Title"] = "Resident Memberships";
+    var profiles = ViewBag.Profiles as Dictionary<string, HostelManager.Models.ResidentProfile> ?? new Dictionary<string, HostelManager.Models.ResidentProfile>();
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel {
+    Title = "Resident Memberships",
+    Subtitle = "Manage active and past resident stays, room transfers, and key deposits",
+    ButtonText = "Invite Resident",
+    ButtonController = "Invitation",
+    ButtonAction = "Create"
+}' />
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-people",
+        Message = "No resident memberships yet. Create an invitation to onboard your first resident.",
+        ButtonText = "Invite Resident",
+        ButtonController = "Invitation",
+        ButtonAction = "Create"
+    }' />
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Resident</th>
+                        <th>Hostel / Room / Bed</th>
+                        <th>Joining Date</th>
+                        <th>Key Deposit</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        profiles.TryGetValue(m.UserId, out var profile);
+                        string badgeClass = m.Status == HostelManager.Models.MembershipStatus.Active
+                            ? "status-badge--success"
+                            : "status-badge--neutral";
+
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@(profile?.FullName ?? "Resident")</div>
+                                <div class="small text-muted">@(profile?.AccountCode ?? "-")</div>
+                            </td>
+                            <td>
+                                @m.Hostel?.Name
+                                @if (m.Bed != null)
+                                {
+                                    <span>&mdash; Room @m.Room?.RoomNumber, Bed @m.Bed.BedNumber</span>
+                                }
+                            </td>
+                            <td>@HostelManager.Services.UiFormat.Date(m.JoiningDate)</td>
+                            <td class="small">
+                                @if (m.KeyDeposit != null && m.KeyDeposit.Amount > 0)
+                                {
+                                    <span>@HostelManager.Services.UiFormat.Money(m.KeyDeposit.Amount) (@m.KeyDeposit.RefundStatus)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">None</span>
+                                }
+                            </td>
+                            <td><span class="status-badge @badgeClass">@m.Status</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@m.Id" class="btn btn-outline-primary btn-sm">Manage</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

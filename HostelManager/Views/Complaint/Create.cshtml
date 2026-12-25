@@ -1,0 +1,70 @@
+@model HostelManager.Models.ViewModels.ComplaintCreateViewModel
+@{
+    ViewData["Title"] = "New Complaint";
+    bool hasActiveStay = ViewBag.HasActiveStay is bool b && b;
+    int openCount = ViewBag.OpenCount is int c ? c : 0;
+    string hostelName = ViewBag.HostelName as string ?? "Your Hostel";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Submit Complaint", Subtitle = hostelName }' />
+
+@if (!hasActiveStay)
+{
+    <div class="alert alert-warning">You need an active hostel membership to submit a complaint.</div>
+    <a asp-action="MyComplaints" class="btn btn-outline-secondary">Back to My Complaints</a>
+}
+else if (openCount >= 5)
+{
+    <div class="alert alert-warning">You already have 5 open complaints. Wait until one is resolved before submitting another.</div>
+    <a asp-action="MyComplaints" class="btn btn-outline-secondary">Back to My Complaints</a>
+}
+else
+{
+    <div class="card form-card">
+        <div class="card-body">
+            <form asp-action="Create" method="post" enctype="multipart/form-data" data-disable-on-submit>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Category" class="form-label"></label>
+                    <select asp-for="Category" class="form-select">
+                        @foreach (string cat in HostelManager.Models.ViewModels.ComplaintCreateViewModel.CategoryOptions)
+                        {
+                            <option value="@cat">@cat</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Category" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="e.g. Water leakage in room" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Message" class="form-label"></label>
+                    <textarea asp-for="Message" class="form-control" rows="4" placeholder="Describe the issue clearly..."></textarea>
+                    <span asp-validation-for="Message" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Attachment" class="form-label"></label>
+                    <input asp-for="Attachment" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                    <div class="form-text">Optional: attach a photo (.jpg, .png, .webp, max 5 MB).</div>
+                    <span asp-validation-for="Attachment" class="text-danger small"></span>
+                </div>
+
+                <div class="form-actions-sticky">
+                    <a asp-action="MyComplaints" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Submit Complaint</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

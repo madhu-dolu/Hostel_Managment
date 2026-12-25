@@ -1,0 +1,64 @@
+@model HostelManager.Models.ViewModels.KeyDepositUpdateViewModel
+@{
+    ViewData["Title"] = "Key Deposit Record";
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Offline Room-Key Deposit", Subtitle = $"{Model.ResidentName} — {Model.HostelName}" }' />
+
+<div class="card form-card">
+    <div class="card-body">
+        <form asp-action="KeyDeposit" asp-route-id="@Model.MembershipId" method="post" data-disable-on-submit>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label asp-for="Amount" class="form-label"></label>
+                    <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+                    <span asp-validation-for="Amount" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        <input asp-for="IsCollected" class="form-check-input" />
+                        <label asp-for="IsCollected" class="form-check-label"></label>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="CollectedDate" class="form-label"></label>
+                    <input asp-for="CollectedDate" type="date" class="form-control" />
+                    <span asp-validation-for="CollectedDate" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="RefundedAmount" class="form-label"></label>
+                    <input asp-for="RefundedAmount" type="number" step="0.01" class="form-control" />
+                    <div class="form-text">Enter partial or full refund amount (cannot exceed collected amount).</div>
+                    <span asp-validation-for="RefundedAmount" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <label asp-for="RefundDate" class="form-label"></label>
+                    <input asp-for="RefundDate" type="date" class="form-control" />
+                    <span asp-validation-for="RefundDate" class="text-danger small"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Remarks" class="form-label"></label>
+                    <textarea asp-for="Remarks" class="form-control" rows="2" placeholder="Optional remarks or key damage deduction reason"></textarea>
+                    <span asp-validation-for="Remarks" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="form-actions-sticky">
+                <a asp-action="Details" asp-route-id="@Model.MembershipId" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Deposit Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

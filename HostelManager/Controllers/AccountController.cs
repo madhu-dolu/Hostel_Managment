@@ -84,6 +84,87 @@ public class AccountController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    // GET: /Account/RegisterResident (public page for students and working professionals)
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult RegisterResident(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        return View(new ResidentRegisterViewModel());
+    }
+
+    // POST: /Account/RegisterResident
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RegisterResident(ResidentRegisterViewModel model, string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        string email = model.Email.Trim();
+        string phone = model.PhoneNumber.Trim();
+
+        IdentityUser? existingUser = await _userManager.FindByEmailAsync(email);
+        if (existingUser != null)
+        {
+            ModelState.AddModelError(nameof(model.Email), "An account with this email already exists. Please log in instead.");
+            return View(model);
+        }
+
+        var user = new IdentityUser
+        {
+            UserName = email,
+            Email = email,
+            PhoneNumber = phone,
+            EmailConfirmed = false,
+            PhoneNumberConfirmed = false
+        };
+
+        IdentityResult result = await _userManager.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
+        {
+            foreach (IdentityError error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return View(model);
+        }
+
+        // Always assign the "Resident" role on the server — never from a form field.
+        await _userManager.AddToRoleAsync(user, "Resident");
+
+        var profile = new ResidentProfile
+        {
+            UserId = user.Id,
+            FullName = model.FullName.Trim(),
+            Email = email,
+            PhoneNumber = phone,
+            IsEmailVerified = false,
+            IsPhoneVerified = false,
+            AccountCode = DbSeeder.GenerateAccountCode(_context),
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _context.ResidentProfiles.Add(profile);
+        _context.SaveChanges();
+
+        await _signInManager.SignInAsync(user, isPersistent: false);
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
+
+        TempData["Success"] = $"Welcome, {profile.FullName}! Your resident account ({profile.AccountCode}) is ready.";
+        return RedirectToAction("Dashboard", "Resident");
+    }
+
     // GET: /Account/Login
     [AllowAnonymous]
     [HttpGet]
@@ -120,11 +201,18 @@ public class AccountController : Controller
                 return Redirect(returnUrl);
             }
 
-            // Send Students to My Dashboard and Owners to the Owner Dashboard.
+            // Send Residents to Resident Dashboard, legacy Students to My Dashboard, and Owners to Owner Dashboard.
             IdentityUser? loggedInUser = await _userManager.FindByEmailAsync(model.Email.Trim());
-            if (loggedInUser != null && await _userManager.IsInRoleAsync(loggedInUser, "Student"))
+            if (loggedInUser != null)
             {
-                return RedirectToAction("MyDashboard", "Dashboard");
+                if (await _userManager.IsInRoleAsync(loggedInUser, "Resident"))
+                {
+                    return RedirectToAction("Dashboard", "Resident");
+                }
+                if (await _userManager.IsInRoleAsync(loggedInUser, "Student"))
+                {
+                    return RedirectToAction("MyDashboard", "Dashboard");
+                }
             }
 
             return RedirectToAction("Index", "Dashboard");

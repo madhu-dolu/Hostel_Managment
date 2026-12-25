@@ -105,7 +105,12 @@ public class HomeController : Controller
     [HttpGet]
     public IActionResult Index(string? search)
     {
-        // Students land on My Dashboard; Owners land on the Owner Dashboard.
+        // Residents land on Resident Dashboard; legacy Students land on My Dashboard; Owners land on Owner Dashboard.
+        if (User.IsInRole("Resident"))
+        {
+            return RedirectToAction("Dashboard", "Resident");
+        }
+
         if (User.IsInRole("Student"))
         {
             return RedirectToAction("MyDashboard", "Dashboard");

@@ -52,10 +52,11 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
-// Ensure private screenshot folder exists on startup.
+// Ensure private upload folders exist on startup.
 Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "PrivateUploads", "payments"));
+Directory.CreateDirectory(Path.Combine(app.Environment.ContentRootPath, "PrivateUploads", "complaints"));
 
-// Apply pending migrations and seed Owner/Student roles on startup (skip during EF design-time commands).
+// Apply pending migrations and seed Owner/Student/Resident roles on startup (skip during EF design-time commands).
 if (!EF.IsDesignTime)
 {
     using (var scope = app.Services.CreateScope())
@@ -65,6 +66,7 @@ if (!EF.IsDesignTime)
             var dbContext = scope.ServiceProvider.GetRequiredService<HostelDbContext>();
             dbContext.Database.Migrate();
             await DbSeeder.SeedRolesAsync(scope.ServiceProvider);
+            await DbSeeder.BackfillLegacyResidentsAsync(scope.ServiceProvider);
         }
         catch (Exception ex)
         {

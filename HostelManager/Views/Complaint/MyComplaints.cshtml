@@ -1,0 +1,70 @@
+@model List<HostelManager.Models.Complaint>
+@{
+    ViewData["Title"] = "My Complaints";
+    bool hasActiveStay = ViewBag.HasActiveStay is bool b && b;
+    int openCount = ViewBag.OpenCount is int c ? c : 0;
+}
+
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="mb-1">My Complaints</h1>
+        <p class="text-muted mb-0">Track your complaints and view owner responses. (@openCount / 5 Open)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Feedback" asp-action="MyFeedback" class="btn btn-outline-secondary btn-sm">My Feedback</a>
+        @if (hasActiveStay && openCount < 5)
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm">New Complaint</a>
+        }
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-chat-square-text",
+        Message = "You have not submitted any complaints yet."
+    }' />
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            string badgeClass = item.Status switch
+            {
+                HostelManager.Models.ComplaintStatus.Open => "status-badge--warning",
+                HostelManager.Models.ComplaintStatus.InProgress => "status-badge--info",
+                _ => "status-badge--success"
+            };
+
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <h2 class="h5 mb-1">@item.Title</h2>
+                            <div class="small text-muted">
+                                @item.Category &bull; @(item.Hostel?.Name ?? "Hostel") &bull; @item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
+                            </div>
+                        </div>
+                        <span class="status-badge @badgeClass">@item.Status</span>
+                    </div>
+                    <p class="mb-0 text-break">@item.Message</p>
+                    @if (!string.IsNullOrEmpty(item.AttachmentFileName))
+                    {
+                        <div class="mt-3">
+                            <img src="@Url.Action("Attachment", "Complaint", new { id = item.Id })" alt="Complaint photo" class="image-preview img-fluid" loading="lazy" />
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.OwnerReply))
+                    {
+                        <div class="mt-3 p-3 rounded border bg-light">
+                            <div class="small fw-semibold mb-1">Owner Response</div>
+                            <div class="text-break">@item.OwnerReply</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

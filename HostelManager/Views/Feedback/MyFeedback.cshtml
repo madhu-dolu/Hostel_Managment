@@ -1,0 +1,58 @@
+@model List<HostelManager.Models.Feedback>
+@{
+    ViewData["Title"] = "My Feedback";
+    bool hasActiveStay = ViewBag.HasActiveStay is bool b && b;
+    DateTime? nextAllowedDate = ViewBag.NextAllowedDate as DateTime?;
+}
+
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="mb-1">My Feedback</h1>
+        <p class="text-muted mb-0">Your ratings and reviews across hostel stays.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-outline-secondary btn-sm">My Complaints</a>
+        @if (hasActiveStay && !nextAllowedDate.HasValue)
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm">Give Feedback</a>
+        }
+    </div>
+</div>
+
+@if (nextAllowedDate.HasValue)
+{
+    <div class="alert alert-info mb-4">
+        You can give feedback again on <strong>@nextAllowedDate.Value.ToString("dd MMM yyyy")</strong>.
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <partial name="_EmptyState" model='new HostelManager.Models.ViewModels.EmptyStateModel {
+        Icon = "bi-star",
+        Message = "You have not submitted any feedback yet."
+    }' />
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var item in Model)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                            <strong>@item.Rating / 5</strong>
+                            <span class="text-muted small">&bull; @(item.Hostel?.Name ?? "Hostel") &bull; @item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                        </div>
+                        @if (item.IsHiddenByOwner)
+                        {
+                            <span class="status-badge status-badge--neutral">Removed by the owner</span>
+                        }
+                    </div>
+                    <p class="mb-0 text-break">@item.Comment</p>
+                </div>
+            </div>
+        }
+    </div>
+}
