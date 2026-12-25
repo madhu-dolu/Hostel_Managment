@@ -1,0 +1,109 @@
+@model HostelManager.Models.Student
+@{
+    ViewData["Title"] = "My Profile";
+    string ownerName = ViewBag.OwnerName as string ?? "Hostel Owner";
+    string? ownerPhone = ViewBag.OwnerPhone as string;
+}
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "My Profile", Subtitle = "Your personal, hostel, room, and fee details" }' />
+
+<div class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                    <h2 class="h5 mb-0">
+                        <i class="bi bi-person-circle me-2" aria-hidden="true"></i>Personal Details
+                    </h2>
+                    @if (Model.IsActive)
+                    {
+                        <span class="status-badge status-badge--success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="status-badge status-badge--neutral">Left</span>
+                    }
+                </div>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Full Name</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Name</dd>
+
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8 text-break">@Model.Email</dd>
+
+                    <dt class="col-sm-4 text-muted">Phone</dt>
+                    <dd class="col-sm-8">@Model.Phone</dd>
+
+                    <dt class="col-sm-4 text-muted">Join Date</dt>
+                    <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(Model.JoinDate)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 mb-3">
+                    <i class="bi bi-building me-2" aria-hidden="true"></i>Hostel &amp; Stay Details
+                </h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Hostel</dt>
+                    <dd class="col-sm-8 fw-semibold">@(Model.Hostel?.Name ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted">Address</dt>
+                    <dd class="col-sm-8 text-break">@(Model.Hostel?.Address ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted">Warden</dt>
+                    <dd class="col-sm-8">@(Model.Hostel?.WardenName ?? "-")</dd>
+
+                    <dt class="col-sm-4 text-muted">Owner</dt>
+                    <dd class="col-sm-8">
+                        @ownerName
+                        @if (!string.IsNullOrWhiteSpace(ownerPhone))
+                        {
+                            <span class="text-muted small">(@ownerPhone)</span>
+                        }
+                    </dd>
+
+                    @if (Model.IsActive && Model.Bed != null)
+                    {
+                        <dt class="col-sm-4 text-muted">Room / Bed</dt>
+                        <dd class="col-sm-8 fw-semibold">Room @(Model.Bed.Room?.RoomNumber ?? "-") &bull; Bed @Model.Bed.BedNumber</dd>
+                    }
+                    else
+                    {
+                        <dt class="col-sm-4 text-muted">Room / Bed</dt>
+                        <dd class="col-sm-8 text-muted">No active bed assigned</dd>
+                    }
+
+                    <dt class="col-sm-4 text-muted">Monthly Fee</dt>
+                    <dd class="col-sm-8 fw-semibold">@HostelManager.Services.UiFormat.Money(Model.MonthlyFee)</dd>
+
+                    <dt class="col-sm-4 text-muted">Next Due Date</dt>
+                    <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(Model.NextDueDate)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a asp-controller="Dashboard" asp-action="MyDashboard" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Dashboard
+    </a>
+    <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline-secondary">
+        <i class="bi bi-key me-1" aria-hidden="true"></i>Change Password
+    </a>
+    <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-outline-secondary">
+        <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>My Complaints and Feedback
+    </a>
+    @if (Model.IsActive)
+    {
+        <a asp-controller="Payment" asp-action="Pay" class="btn btn-primary">
+            <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Pay Fee
+        </a>
+    }
+</div>

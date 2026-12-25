@@ -28,11 +28,3 @@ public enum KeyDepositRefundStatus
     PartiallyRefunded = 2,
     FullyRefunded = 3
 }
-
-// Lifecycle of a resident complaint.
-public enum ComplaintStatus
-{
-    Open = 0,
-    InProgress = 1,
-    Resolved = 2
-}

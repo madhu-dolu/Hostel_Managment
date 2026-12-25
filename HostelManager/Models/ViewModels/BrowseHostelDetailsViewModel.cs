@@ -20,6 +20,20 @@ public class BrowseHostelDetailsViewModel
     public bool ShowOwnerBox { get; set; }
     public int TotalBeds { get; set; }
     public int VacantBeds { get; set; }
+
+    // Public visible feedback summary and list (never includes student identity/contact details).
+    public double? AverageRating { get; set; }
+    public int FeedbackCount { get; set; }
+    public bool ShowingLatestOnly { get; set; }
+    public List<PublicFeedbackItemViewModel> FeedbackItems { get; set; } = new();
+}
+
+// WHY: Public feedback item holding only rating, comment, and date (BR35/BR36 privacy).
+public class PublicFeedbackItemViewModel
+{
+    public int Rating { get; set; }
+    public string Comment { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 }
 
 // One room type row shown on Home/Details (no room numbers, no bed status, no students).

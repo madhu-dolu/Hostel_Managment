@@ -233,7 +233,7 @@ else if (isStudent)
                     <i class="bi bi-house-door" aria-hidden="true"></i> Hostel Manager
                 </a>
                 <nav class="editorial-nav-links d-none d-lg-flex ms-3">
-                    <a class="editorial-nav-link @(controller == "Dashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="MyDashboard">
+                    <a class="editorial-nav-link @(controller == "Dashboard" && action == "MyDashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="MyDashboard">
                         <i class="bi bi-house" aria-hidden="true"></i> Home
                     </a>
                     <a class="editorial-nav-link @(controller == "Payment" && action == "Pay" ? "active" : "")" asp-controller="Payment" asp-action="Pay">
@@ -248,9 +248,9 @@ else if (isStudent)
                 </nav>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <span class="user-pill d-none d-md-inline-flex">
+                <a class="user-pill text-decoration-none d-none d-md-inline-flex" asp-controller="Dashboard" asp-action="MyProfile">
                     <i class="bi bi-person-circle" aria-hidden="true"></i> @displayLabel
-                </span>
+                </a>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-none d-lg-inline">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-outline-secondary btn-sm">
@@ -269,11 +269,11 @@ else if (isStudent)
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column">
-            <div class="user-pill mb-3 align-self-start">
+            <a class="user-pill text-decoration-none mb-3 align-self-start" asp-controller="Dashboard" asp-action="MyProfile">
                 <i class="bi bi-person-circle" aria-hidden="true"></i> @displayLabel
-            </div>
+            </a>
             <nav class="flex-grow-1">
-                <a class="nav-link-mobile @(controller == "Dashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="MyDashboard">
+                <a class="nav-link-mobile @(controller == "Dashboard" && action == "MyDashboard" ? "active" : "")" asp-controller="Dashboard" asp-action="MyDashboard">
                     <i class="bi bi-house" aria-hidden="true"></i> Home
                 </a>
                 <a class="nav-link-mobile @(controller == "Payment" && action == "Pay" ? "active" : "")" asp-controller="Payment" asp-action="Pay">

@@ -11,9 +11,11 @@
 - **Public Browse & Photo Sliders:** Guests can browse hostels with multi-photo sliders and search by name or address (`Home/Hostels`), and log in to view sharing options, starting rents, and WhatsApp contact (`Home/Details`) while keeping vacancy counts private to each hostel's owner.
 - **Unlimited Hostels:** Create, edit, and delete any number of hostels (`HostelController`), with live room, bed, and active-student counts calculated via `Count()`.
 - **Owner Dashboard:** View per-hostel occupancy summaries, pending payment count, and a hostel-filterable table of active students who are due tomorrow, due today, or overdue (`DashboardController`).
+- **Complaints & Feedback Management:** Review student complaints filtered by status, reply and update status (`Open`, `InProgress`, `Resolved`), and moderate hostel feedback with soft-delete removal (`ComplaintController`, `FeedbackController`).
 
 ### Student Side
 - **My Dashboard:** Students log in with the credentials created by their owner to see only their own hostel, room, bed, monthly fee, next due date, and a live status banner (**All paid up**, **Due tomorrow**, **Due today**, or **Overdue by N days**). Students who have left see a clear notice with no payment options.
+- **Complaints & Feedback:** Active students can post complaints (max 5 `Open` at once) and submit 1–5 star feedback once every 15 days; history stays visible even after leaving or owner moderation.
 
 ## Tech Stack
 
@@ -89,3 +91,11 @@ dotnet run --project HostelManager --launch-profile https
 ```
 
 Open the `https://localhost:...` URL printed in the terminal, click **Register here** to create your first Owner account, and start adding hostels, rooms, beds, and students.
+
+---
+
+## Testing
+
+Every feature follows **Rule T1** in [PROJECT_RULES.md](file:///d:/Hostel_Managment/PROJECT_RULES.md):
+- **Build & Migration Verification:** Run `dotnet build` (0 errors) and `dotnet ef database update --project HostelManager` against LocalDB (`HostelManagerDb`).
+- **Manual Feature Verification:** Verify happy paths, field validation, role authorization (`Guest`, `Student`, `Owner`), multi-owner data isolation (`404 NotFound()` across owners), business/time rules (e.g., 5-open-complaint limit, 15-day feedback cooldown using SQL `UPDATE` backdating), XSS HTML encoding, LocalDB table checks, regression flows, mobile layout, and empty/error states.

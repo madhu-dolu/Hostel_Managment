@@ -1,0 +1,69 @@
+@model HostelManager.Models.ViewModels.FeedbackCreateViewModel
+@{
+    ViewData["Title"] = "Edit Feedback";
+    int feedbackId = ViewBag.FeedbackId is int id ? id : 0;
+    string hostelName = ViewBag.HostelName as string ?? "Your Hostel";
+}
+
+<link rel="stylesheet" href="~/css/feedback.css" asp-append-version="true" />
+
+<partial name="_PageHeader" model='new HostelManager.Models.ViewModels.PageHeaderModel { Title = "Edit Feedback", Subtitle = hostelName }' />
+
+<div class="card form-card">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@feedbackId" method="post" data-disable-on-submit>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
+
+            <div class="mb-3">
+                <label class="form-label d-block">Rating (select 1 to 5 stars)</label>
+                <div class="fb-star-picker" role="radiogroup" aria-label="Star rating">
+                    @for (int star = 5; star >= 1; star--)
+                    {
+                        string starId = $"edit_star_{star}";
+                        bool isChecked = Model.Rating == star;
+                        <input type="radio"
+                               id="@starId"
+                               name="Rating"
+                               value="@star"
+                               required
+                               data-val="true"
+                               data-val-required="Please select a star rating from 1 to 5."
+                               checked="@(isChecked ? "checked" : null)" />
+                        <label for="@starId" title="@star star@(star == 1 ? "" : "s")" aria-label="@star star@(star == 1 ? "" : "s")">
+                            <i class="bi bi-star-fill" aria-hidden="true"></i>
+                        </label>
+                    }
+                </div>
+                <div class="small text-muted mt-1" id="ratingSelectedText">
+                    @(Model.Rating.HasValue ? $"Selected: {Model.Rating.Value} / 5 {(Model.Rating.Value == 1 ? "star" : "stars")}" : "Tap a star to rate")
+                </div>
+                <span asp-validation-for="Rating" class="text-danger small d-block mt-1"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Comment" class="form-label"></label>
+                <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Update your feedback comment..."></textarea>
+                <span asp-validation-for="Comment" class="text-danger small"></span>
+            </div>
+
+            <div class="form-actions-sticky">
+                <a asp-action="MyFeedback" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.fb-star-picker input[type="radio"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                var label = document.getElementById('ratingSelectedText');
+                if (label) {
+                    label.textContent = 'Selected: ' + radio.value + ' / 5 ' + (radio.value === '1' ? 'star' : 'stars');
+                }
+            });
+        });
+    </script>
+}

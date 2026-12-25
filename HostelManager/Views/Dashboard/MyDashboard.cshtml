@@ -25,6 +25,12 @@
         <div class="fw-bold mb-1">You are no longer staying in this hostel</div>
         <p class="mb-0">Your stay has ended, so no payment options are available.</p>
     </div>
+
+    <div class="d-grid gap-2 mb-3">
+        <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-outline-secondary">
+            <i class="bi bi-chat-square-text" aria-hidden="true"></i> My Complaints and Feedback
+        </a>
+    </div>
 }
 else
 {
@@ -43,6 +49,9 @@ else
     <div class="d-grid gap-2 mb-3">
         <a asp-controller="Payment" asp-action="Pay" class="btn btn-primary">
             <i class="bi bi-cash-coin" aria-hidden="true"></i> Pay now
+        </a>
+        <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-outline-secondary">
+            <i class="bi bi-chat-square-text" aria-hidden="true"></i> My Complaints and Feedback
         </a>
     </div>
 

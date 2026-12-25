@@ -68,6 +68,18 @@ public class HomeController : Controller
             .OrderBy(h => h.Name)
             .ToList();
 
+        // WHY: Load visible feedback averages and counts per hostel in one query (hidden feedback excluded).
+        var ratingStats = _context.Feedbacks
+            .Where(f => !f.IsHiddenByOwner)
+            .GroupBy(f => f.HostelId)
+            .Select(g => new
+            {
+                HostelId = g.Key,
+                Count = g.Count(),
+                Average = g.Average(f => f.Rating)
+            })
+            .ToDictionary(x => x.HostelId);
+
         var cards = new List<BrowseHostelCardViewModel>();
         foreach (Hostel hostel in hostels)
         {
@@ -86,6 +98,10 @@ public class HomeController : Controller
 
             decimal? startingRent = pricedRooms.Count > 0 ? pricedRooms.Min() : null;
 
+            string ratingText = ratingStats.TryGetValue(hostel.Id, out var stats) && stats.Count > 0
+                ? $"{stats.Average:0.0} ({stats.Count})"
+                : "New";
+
             cards.Add(new BrowseHostelCardViewModel
             {
                 Id = hostel.Id,
@@ -94,7 +110,7 @@ public class HomeController : Controller
                 HostelType = hostel.HostelType,
                 ImageFileNames = orderedImages,
                 StartingRent = startingRent,
-                RatingText = "New" // No reviews table exists yet (BR38).
+                RatingText = ratingText
             });
         }
 
@@ -193,6 +209,29 @@ public class HomeController : Controller
             }
         }
 
+        // WHY: Load only visible (not hidden by owner) feedback for this hostel, newest first.
+        List<Feedback> visibleFeedback = _context.Feedbacks
+            .Where(f => f.HostelId == hostel.Id && !f.IsHiddenByOwner)
+            .OrderByDescending(f => f.CreatedAt)
+            .ThenByDescending(f => f.Id)
+            .ToList();
+
+        int feedbackCount = visibleFeedback.Count;
+        double? avgRating = feedbackCount > 0 ? Math.Round(visibleFeedback.Average(f => f.Rating), 1) : null;
+        string ratingText = (feedbackCount > 0 && avgRating.HasValue)
+            ? $"{avgRating.Value:0.0} ({feedbackCount})"
+            : "New";
+
+        var publicFeedbackItems = visibleFeedback
+            .Take(20)
+            .Select(f => new PublicFeedbackItemViewModel
+            {
+                Rating = f.Rating,
+                Comment = f.Comment,
+                CreatedAt = f.CreatedAt
+            })
+            .ToList();
+
         var model = new BrowseHostelDetailsViewModel
         {
             Id = hostel.Id,
@@ -201,12 +240,16 @@ public class HomeController : Controller
             HostelType = hostel.HostelType,
             OwnerDisplayName = ownerProfile?.DisplayName ?? "Hostel Owner",
             WhatsAppUrl = BuildWhatsAppUrl(ownerProfile?.WhatsAppNumber),
-            RatingText = "New",
+            RatingText = ratingText,
             Description = hostel.Description,
             Amenities = amenityList,
             HouseRules = hostel.HouseRules,
             ImageFileNames = orderedImages,
-            Rooms = roomRows
+            Rooms = roomRows,
+            AverageRating = avgRating,
+            FeedbackCount = feedbackCount,
+            ShowingLatestOnly = feedbackCount > 20,
+            FeedbackItems = publicFeedbackItems
         };
 
         // BR35: Show vacancy box ONLY if the logged-in user is an Owner AND owns this hostel.
