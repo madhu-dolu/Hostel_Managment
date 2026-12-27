@@ -1,0 +1,440 @@
+/* Exact Reference-Based Hostel Details Page (Warm Off-White Editorial) */
+body {
+    background-color: #F8F7F3;
+}
+
+.hd-shell {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 16px 12px 40px;
+}
+
+.hd-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #173E30;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-bottom: 12px;
+}
+
+.hd-back-link:hover {
+    color: #245C43;
+    text-decoration: underline;
+}
+
+.hd-owner-box {
+    background: #E8F5EC;
+    border: 1px solid #C6E6D0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    color: #173E30;
+}
+
+.hd-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(23, 36, 32, 0.04);
+    overflow: hidden;
+}
+
+/* 1. Three-Image Bento Gallery */
+.hd-gallery {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 6px;
+    background: #FFFFFF;
+}
+
+.hd-gallery--single {
+    grid-template-columns: 1fr;
+}
+
+.hd-gallery-main {
+    position: relative;
+    height: 240px;
+    overflow: hidden;
+}
+
+.hd-gallery-side {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+    height: 240px;
+}
+
+.hd-gallery--two .hd-gallery-side {
+    grid-template-rows: 1fr;
+}
+
+.hd-gallery-item {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.hd-gallery-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+}
+
+.hd-photo-count {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    background: rgba(23, 36, 32, 0.72);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+@media (min-width: 576px) {
+    .hd-shell {
+        padding: 24px 16px 48px;
+    }
+
+    .hd-gallery-main,
+    .hd-gallery-side {
+        height: 320px;
+    }
+}
+
+/* Main Content Body */
+.hd-body {
+    padding: 20px 18px 24px;
+}
+
+@media (min-width: 576px) {
+    .hd-body {
+        padding: 24px;
+    }
+}
+
+.hd-title {
+    font-size: clamp(26px, 4vw, 32px);
+    font-weight: 700;
+    color: #172420;
+    line-height: 1.2;
+    margin: 0 0 6px;
+}
+
+.hd-location {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: #68736E;
+    margin-bottom: 12px;
+}
+
+.hd-rating-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.hd-rating-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.hd-star-gold {
+    color: #EAB308;
+}
+
+.hd-rating-score {
+    font-weight: 700;
+    color: #172420;
+}
+
+.hd-rating-count {
+    color: #68736E;
+}
+
+.hd-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.hd-price-main {
+    font-size: 28px;
+    font-weight: 700;
+    color: #172420;
+    line-height: 1.15;
+}
+
+.hd-price-unit {
+    font-size: 14px;
+    color: #68736E;
+}
+
+.hd-divider {
+    border: 0;
+    border-top: 1px solid #E5E7EB;
+    margin: 20px 0;
+}
+
+.hd-section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #172420;
+    margin: 0 0 12px;
+}
+
+.hd-description {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #68736E;
+    margin: 0;
+}
+
+/* 8. Facilities & Amenities 3-Column Icon Grid */
+.hd-amenities-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px 12px;
+    text-align: center;
+}
+
+.hd-amenity-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.hd-amenity-icon {
+    color: #245C43;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hd-amenity-label {
+    font-size: 13px;
+    color: #172420;
+    line-height: 1.3;
+}
+
+/* 9. Room Types Rows */
+.hd-room-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.hd-room-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.hd-room-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.hd-room-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background-color: #E8F5EC;
+    color: #245C43;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.hd-room-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #172420;
+}
+
+.hd-room-meta {
+    font-size: 13px;
+    color: #68736E;
+}
+
+.hd-room-right {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.hd-room-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: #172420;
+}
+
+.hd-room-period {
+    font-size: 12px;
+    color: #68736E;
+}
+
+/* 10. Ratings & Reviews */
+.hd-rating-summary {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.hd-rating-big {
+    text-align: center;
+}
+
+.hd-rating-big-num {
+    font-size: 36px;
+    font-weight: 700;
+    color: #172420;
+    line-height: 1.05;
+    margin-bottom: 6px;
+}
+
+.hd-rating-stars-sm {
+    display: inline-flex;
+    gap: 2px;
+    color: #EAB308;
+    font-size: 13px;
+}
+
+.hd-rating-dist {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hd-dist-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 24px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #68736E;
+}
+
+.hd-dist-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    justify-content: flex-end;
+}
+
+.hd-dist-track {
+    height: 6px;
+    background-color: #E5E7EB;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.hd-dist-fill {
+    height: 100%;
+    background-color: #EAB308;
+    border-radius: 999px;
+}
+
+.hd-dist-count {
+    text-align: right;
+}
+
+.hd-review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hd-review-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hd-review-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.hd-review-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #172420;
+}
+
+.hd-avatar-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1.5px solid #68736E;
+    color: #68736E;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+.hd-review-date {
+    font-size: 12px;
+    color: #68736E;
+}
+
+.hd-review-text {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #172420;
+    margin: 0;
+}
+
+/* 11. Contact Hostel CTA Button */
+.hd-contact-btn {
+    width: 100%;
+    height: 50px;
+    background-color: #173E30;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    margin-top: 20px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.hd-contact-btn:hover,
+.hd-contact-btn:focus {
+    background-color: #245C43;
+    color: #FFFFFF;
+}

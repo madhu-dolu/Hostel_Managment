@@ -1,0 +1,340 @@
+/* Hostel Overview Component (Owner Dashboard Right Panel) */
+.ho-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: nowrap;
+}
+
+.ho-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #172420;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.ho-select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ho-select-label {
+    font-size: 0.76rem;
+    color: #68736E;
+    white-space: nowrap;
+}
+
+.ho-select {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #172420;
+    border-radius: 10px;
+    border: 1px solid #D1D5DB;
+    padding: 5px 28px 5px 10px;
+    max-width: 170px;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 420px) {
+    .ho-panel-header {
+        flex-wrap: wrap;
+    }
+
+    .ho-select-wrap {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .ho-select {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+}
+
+.ho-inner-card {
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    background: #FFFFFF;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.ho-cover-img {
+    width: 100%;
+    height: 168px;
+    object-fit: cover;
+    display: block;
+    background-color: #F3F4F6;
+}
+
+.ho-cover-meta {
+    padding: 12px 14px;
+}
+
+.ho-hostel-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #172420;
+    margin-bottom: 2px;
+}
+
+.ho-hostel-address {
+    font-size: 0.82rem;
+    color: #68736E;
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+.ho-availability-card {
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    background: #FFFFFF;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.ho-section-heading {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #172420;
+    margin-bottom: 12px;
+}
+
+.ho-chart-layout {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    align-items: center;
+    gap: 14px;
+}
+
+.ho-donut-wrap {
+    position: relative;
+    width: 118px;
+    height: 118px;
+    flex-shrink: 0;
+}
+
+.ho-donut-svg {
+    width: 118px;
+    height: 118px;
+    transform: rotate(-90deg);
+}
+
+@media (max-width: 359px) {
+    .ho-chart-layout {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+
+    .ho-bars-col {
+        width: 100%;
+    }
+}
+
+.ho-donut-segment {
+    cursor: pointer;
+    transition: stroke-dasharray 0.45s ease, stroke-dashoffset 0.45s ease, opacity 0.15s ease;
+}
+
+.ho-donut-segment:hover {
+    opacity: 0.86;
+}
+
+.ho-donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.ho-donut-total {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #172420;
+}
+
+.ho-donut-label {
+    font-size: 0.7rem;
+    color: #68736E;
+}
+
+.ho-donut-pct {
+    font-size: 0.68rem;
+    color: #25866B;
+    font-weight: 600;
+}
+
+.ho-tooltip {
+    position: absolute;
+    left: 50%;
+    top: -8px;
+    transform: translate(-50%, -100%);
+    background: #172420;
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.ho-tooltip.is-visible {
+    opacity: 1;
+}
+
+.ho-bars-col {
+    flex: 1 1 160px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ho-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ho-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+}
+
+.ho-bar-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #172420;
+    font-weight: 500;
+}
+
+.ho-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.ho-dot--occupied {
+    background-color: #25866B;
+}
+
+.ho-dot--available {
+    background-color: #10B5A5;
+}
+
+.ho-bar-val {
+    color: #172420;
+    font-weight: 600;
+}
+
+.ho-bar-track {
+    height: 8px;
+    background-color: #EEF2F1;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.ho-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.45s ease;
+}
+
+.ho-bar-fill--occupied {
+    background-color: #25866B;
+}
+
+.ho-bar-fill--available {
+    background-color: #10B5A5;
+}
+
+.ho-ac-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F3F2;
+}
+
+.ho-ac-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #E5E7EB;
+    background: #F8F9FA;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    color: #172420;
+}
+
+.ho-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.ho-mini-stat {
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    background: #FFFFFF;
+    padding: 12px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.ho-mini-icon {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.ho-mini-icon--green {
+    color: #25866B;
+}
+
+.ho-mini-icon--gold {
+    color: #EAB308;
+}
+
+.ho-mini-val {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #172420;
+    line-height: 1.2;
+}
+
+.ho-mini-val--muted {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #68736E;
+}
+
+.ho-mini-label {
+    font-size: 0.75rem;
+    color: #68736E;
+}

@@ -148,8 +148,8 @@ public class HomeController : Controller
         return View(cards);
     }
 
-    // GET: /Home/Details/5 (requires login, any role, BR34-BR36)
-    [Authorize]
+    // GET: /Home/Details/5 (publicly viewable; Contact redirects guests to Login)
+    [AllowAnonymous]
     [HttpGet]
     public IActionResult Details(int id)
     {
@@ -175,10 +175,17 @@ public class HomeController : Controller
             .ToList();
 
         var roomRows = new List<BrowseRoomOptionViewModel>();
-        foreach (Room room in hostel.Rooms.OrderBy(r => r.PricePerBed).ThenBy(r => r.Id))
+        foreach (Room room in hostel.Rooms.OrderByDescending(r => r.PricePerBed).ThenBy(r => r.Beds.Count).ThenBy(r => r.Id))
         {
             int bedCount = room.Beds.Count;
-            string sharingText = bedCount == 1 ? "Single Room" : $"{bedCount} Sharing";
+            string sharingText = bedCount switch
+            {
+                1 => "Single sharing",
+                2 => "Double sharing",
+                3 => "Triple sharing",
+                4 => "Four sharing",
+                _ => $"{bedCount} sharing"
+            };
 
             roomRows.Add(new BrowseRoomOptionViewModel
             {
@@ -188,6 +195,11 @@ public class HomeController : Controller
                 AcType = room.IsAirConditioned ? "AC" : "Non-AC"
             });
         }
+
+        decimal? startingPrice = hostel.Rooms
+            .Where(r => r.PricePerBed > 0)
+            .Select(r => (decimal?)r.PricePerBed)
+            .Min();
 
         // Split comma-separated amenities into clean badge strings.
         var amenityList = new List<string>();
@@ -216,13 +228,34 @@ public class HomeController : Controller
             ? $"{avgRating.Value:0.0} ({feedbackCount})"
             : "New";
 
+        int[] distribution = new int[5];
+        foreach (Feedback f in visibleFeedback)
+        {
+            if (f.Rating >= 1 && f.Rating <= 5)
+            {
+                distribution[5 - f.Rating]++;
+            }
+        }
+
+        var feedbackUserIds = visibleFeedback
+            .Select(f => f.UserId)
+            .Where(u => !string.IsNullOrEmpty(u))
+            .Distinct()
+            .ToList();
+
+        HashSet<string> verifiedResidentUserIds = _context.HostelMemberships
+            .Where(m => m.HostelId == hostel.Id && feedbackUserIds.Contains(m.UserId))
+            .Select(m => m.UserId)
+            .ToHashSet();
+
         var publicFeedbackItems = visibleFeedback
             .Take(20)
             .Select(f => new PublicFeedbackItemViewModel
             {
                 Rating = f.Rating,
                 Comment = f.Comment,
-                CreatedAt = f.CreatedAt
+                CreatedAt = f.CreatedAt,
+                IsVerifiedResident = verifiedResidentUserIds.Contains(f.UserId)
             })
             .ToList();
 
@@ -240,8 +273,10 @@ public class HomeController : Controller
             HouseRules = hostel.HouseRules,
             ImageFileNames = orderedImages,
             Rooms = roomRows,
+            StartingPrice = startingPrice,
             AverageRating = avgRating,
             FeedbackCount = feedbackCount,
+            RatingDistribution = distribution,
             ShowingLatestOnly = feedbackCount > 20,
             FeedbackItems = publicFeedbackItems
         };
