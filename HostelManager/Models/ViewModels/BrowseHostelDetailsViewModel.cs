@@ -15,6 +15,7 @@ public class BrowseHostelDetailsViewModel
     public string? HouseRules { get; set; }
     public List<string> ImageFileNames { get; set; } = new();
     public List<BrowseRoomOptionViewModel> Rooms { get; set; } = new();
+    public decimal? StartingPrice { get; set; }
 
     // Populated ONLY when User.IsInRole("Owner") AND hostel.OwnerId == GetOwnerId().
     public bool ShowOwnerBox { get; set; }
@@ -24,16 +25,18 @@ public class BrowseHostelDetailsViewModel
     // Public visible feedback summary and list (never includes resident identity/contact details).
     public double? AverageRating { get; set; }
     public int FeedbackCount { get; set; }
+    public int[] RatingDistribution { get; set; } = new int[5]; // index 0 = 5 stars, index 4 = 1 star
     public bool ShowingLatestOnly { get; set; }
     public List<PublicFeedbackItemViewModel> FeedbackItems { get; set; } = new();
 }
 
-// WHY: Public feedback item holding only rating, comment, and date (BR35/BR36 privacy).
+// WHY: Public feedback item holding only rating, comment, verified designation, and date (BR35/BR36 privacy).
 public class PublicFeedbackItemViewModel
 {
     public int Rating { get; set; }
     public string Comment { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public bool IsVerifiedResident { get; set; }
 }
 
 // One room type row shown on Home/Details (no room numbers, no bed status, no residents).

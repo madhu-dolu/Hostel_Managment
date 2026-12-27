@@ -1,144 +1,413 @@
 @model HostelManager.Models.ViewModels.BrowseHostelDetailsViewModel
 @{
     ViewData["Title"] = Model.Name;
-    var sliderModel = new HostelManager.Models.ViewModels.BrowseHostelCardViewModel
-    {
-        Id = Model.Id,
-        Name = Model.Name,
-        ImageFileNames = Model.ImageFileNames
-    };
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    string loginReturnUrl = Url.Action("Login", "Account", new { returnUrl = Url.Action("Details", "Home", new { id = Model.Id }) }) ?? "/Account/Login";
+    int imageCount = Model.ImageFileNames.Count;
+    string galleryModifier = imageCount >= 3 ? "" : (imageCount == 2 ? "hd-gallery--two" : "hd-gallery--single");
 }
 
-<link rel="stylesheet" href="~/css/browse.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/hostel-details.css" asp-append-version="true" />
 
-<div class="bm-page">
-    <div class="mb-3">
-        <a asp-controller="Home" asp-action="Hostels" class="btn bm-btn-outline btn-sm">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to Hostels
-        </a>
-    </div>
+@functions {
+    string GetAmenitySvg(string amenity)
+    {
+        string key = amenity.Trim().ToLowerInvariant();
+        if (key.Contains("wi-fi") || key.Contains("wifi"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.55a11 11 0 0 1 14.08 0\"/><path d=\"M1.42 9a16 16 0 0 1 21.16 0\"/><path d=\"M8.53 16.11a6 6 0 0 1 6.95 0\"/><line x1=\"12\" y1=\"20\" x2=\"12.01\" y2=\"20\"/></svg>";
+        if (key.Contains("food") || key.Contains("mess") || key.Contains("dining"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/></svg>";
+        if (key.Contains("laundry") || key.Contains("washing"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"5\"/><path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\"/></svg>";
+        if (key.Contains("cctv") || key.Contains("security"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97\"/><path d=\"M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3Z\"/><path d=\"M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15\"/><path d=\"M2 21v-4\"/></svg>";
+        if (key.Contains("hot water") || key.Contains("water") || key.Contains("ro"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z\"/><path d=\"M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/></svg>";
+        if (key == "ac" || key.Contains("ac rooms") || key.Contains("air"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2\"/><path d=\"M9.6 4.6A2 2 0 1 1 11 8H2\"/><path d=\"M12.6 19.4A2 2 0 1 0 14 16H2\"/></svg>";
+        if (key.Contains("parking"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 17V7h4a3 3 0 0 1 0 6H9\"/></svg>";
+        if (key.Contains("power"))
+            return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/></svg>";
+        return "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>";
+    }
+}
 
-    <div class="bm-card mb-4">
-        <partial name="_ImageSlider" model="sliderModel" />
-        <div class="p-3 p-md-4">
-            <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-3">
-                <div>
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span class="bm-rating-pill">
-                            <i class="bi bi-star-fill" aria-hidden="true"></i> @Model.RatingText
-                        </span>
-                        @if (!string.IsNullOrWhiteSpace(Model.HostelType))
-                        {
-                            <span class="bm-badge-soft">@Model.HostelType</span>
-                        }
-                        <span class="text-muted small">Managed by <strong>@Model.OwnerDisplayName</strong></span>
-                    </div>
-                    <h1 class="bm-heading mb-2">@Model.Name</h1>
-                    <div class="text-muted text-break">
-                        <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address
-                    </div>
-                </div>
-
-                @if (!string.IsNullOrEmpty(Model.WhatsAppUrl))
-                {
-                    <a href="@Model.WhatsAppUrl" target="_blank" rel="noopener noreferrer" class="btn bm-whatsapp-btn px-4">
-                        <i class="bi bi-whatsapp" aria-hidden="true"></i> Chat on WhatsApp
-                    </a>
-                }
-            </div>
-        </div>
-    </div>
+<div class="hd-shell">
+    <a asp-controller="Home" asp-action="Hostels" class="hd-back-link">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to Hostels
+    </a>
 
     @if (Model.ShowOwnerBox)
     {
-        <div class="bm-owner-box mb-4">
-            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+        <div class="hd-owner-box d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+            <div>
+                <div class="small fw-bold text-uppercase mb-1">Visible only to you (Owner)</div>
                 <div>
-                    <div class="small fw-bold text-uppercase mb-1">Visible only to you</div>
-                    <div>
-                        Total beds: <strong>@Model.TotalBeds</strong> &bull;
-                        Vacant beds: <strong>@Model.VacantBeds</strong>
-                    </div>
+                    Total beds: <strong>@Model.TotalBeds</strong> &bull;
+                    Vacant beds: <strong>@Model.VacantBeds</strong>
                 </div>
-                <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@Model.Id" class="btn bm-btn-primary btn-sm">
-                    Manage Rooms
-                </a>
             </div>
+            <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@Model.Id" class="btn btn-dark btn-sm">
+                Manage Rooms
+            </a>
         </div>
     }
 
-    <div class="bm-card p-3 p-md-4 mb-4">
-        <h2 class="h4 bm-heading mb-3">Room Sharing &amp; Pricing</h2>
-
-        @if (Model.Rooms.Count == 0)
+    <div class="hd-card">
+        <!-- 1. Three-Image Bento Photo Gallery -->
+        @if (imageCount == 0)
         {
-            <p class="text-muted mb-0">No room types have been listed for this hostel yet.</p>
+            <div class="hd-gallery hd-gallery--single">
+                <div class="hd-gallery-main">
+                    <img src="~/images/hostel-placeholder.svg" alt="@Model.Name" class="hd-gallery-img" />
+                </div>
+            </div>
+        }
+        else if (imageCount == 1)
+        {
+            <div class="hd-gallery hd-gallery--single">
+                <div class="hd-gallery-main">
+                    <img src="~/uploads/hostels/@Model.ImageFileNames[0]"
+                         data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                         alt="@Model.Name photo 1"
+                         class="hd-gallery-img"
+                         data-bs-toggle="modal" data-bs-target="#galleryModal" data-slide-index="0" />
+                </div>
+            </div>
+        }
+        else if (imageCount == 2)
+        {
+            <div class="hd-gallery hd-gallery--two">
+                <div class="hd-gallery-main">
+                    <img src="~/uploads/hostels/@Model.ImageFileNames[0]"
+                         data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                         alt="@Model.Name photo 1"
+                         class="hd-gallery-img"
+                         data-bs-toggle="modal" data-bs-target="#galleryModal" data-slide-index="0" />
+                </div>
+                <div class="hd-gallery-side">
+                    <div class="hd-gallery-item">
+                        <img src="~/uploads/hostels/@Model.ImageFileNames[1]"
+                             data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                             alt="@Model.Name photo 2"
+                             class="hd-gallery-img"
+                             data-bs-toggle="modal" data-bs-target="#galleryModal" data-slide-index="1" />
+                    </div>
+                </div>
+            </div>
         }
         else
         {
-            <div class="row g-3">
-                @foreach (var room in Model.Rooms)
-                {
-                    <div class="col-12 col-md-6">
-                        <div class="bm-room-row d-flex justify-content-between align-items-center gap-3">
-                            <div>
-                                <div class="fw-bold">@room.SharingText</div>
-                                <div class="d-flex flex-wrap gap-1 mt-1">
-                                    <span class="bm-badge-soft">@room.BathroomType Bathroom</span>
-                                    <span class="bm-badge-soft">@room.AcType</span>
-                                </div>
-                            </div>
-                            <div class="text-end">
-                                @if (room.PricePerBed > 0)
-                                {
-                                    <div class="bm-price">@HostelManager.Services.UiFormat.Money(room.PricePerBed)</div>
-                                    <div class="text-muted small">per bed / month</div>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">Price not set</span>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        }
-    </div>
-
-    @if (!string.IsNullOrWhiteSpace(Model.Description) || Model.Amenities.Count > 0 || !string.IsNullOrWhiteSpace(Model.HouseRules))
-    {
-        <div class="bm-card p-3 p-md-4">
-            @if (!string.IsNullOrWhiteSpace(Model.Description))
-            {
-                <div class="mb-4">
-                    <h2 class="h4 bm-heading mb-2">About this Hostel</h2>
-                    <p class="text-muted mb-0 text-break">@Model.Description</p>
+            <div class="hd-gallery">
+                <div class="hd-gallery-main">
+                    <img src="~/uploads/hostels/@Model.ImageFileNames[0]"
+                         data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                         alt="@Model.Name photo 1"
+                         class="hd-gallery-img"
+                         data-bs-toggle="modal" data-bs-target="#galleryModal" data-slide-index="0" />
                 </div>
-            }
-
-            @if (Model.Amenities.Count > 0)
-            {
-                <div class="mb-4">
-                    <h2 class="h4 bm-heading mb-2">Facilities Available</h2>
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach (string amenity in Model.Amenities)
+                <div class="hd-gallery-side">
+                    <div class="hd-gallery-item">
+                        <img src="~/uploads/hostels/@Model.ImageFileNames[1]"
+                             data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                             alt="@Model.Name photo 2"
+                             class="hd-gallery-img"
+                             data-bs-toggle="modal" data-bs-target="#galleryModal" data-slide-index="1" />
+                    </div>
+                    <div class="hd-gallery-item">
+                        <img src="~/uploads/hostels/@Model.ImageFileNames[2]"
+                             data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                             alt="@Model.Name photo 3"
+                             class="hd-gallery-img"
+                             data-bs-toggle="modal" data-bs-target="#galleryModal" data-slide-index="2" />
+                        @if (imageCount > 3)
                         {
-                            <span class="bm-badge-soft"><i class="bi bi-check2 me-1" aria-hidden="true"></i>@amenity</span>
+                            <span class="hd-photo-count">+@(imageCount - 3)</span>
                         }
                     </div>
                 </div>
-            }
+            </div>
+        }
 
-            @if (!string.IsNullOrWhiteSpace(Model.HouseRules))
-            {
-                <div>
-                    <h2 class="h4 bm-heading mb-2">House Rules</h2>
-                    <p class="text-muted mb-0 text-break">@Model.HouseRules</p>
+        <div class="hd-body">
+            <!-- 2 & 3. Hostel Name & Location -->
+            <h1 class="hd-title text-break">@Model.Name</h1>
+            <div class="hd-location text-break">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span>@Model.Address</span>
+            </div>
+
+            <!-- 4. Average Rating & Review Count (NO bed availability badge for visitors) -->
+            <div class="hd-rating-row">
+                <div class="hd-rating-inline">
+                    <i class="bi bi-star-fill hd-star-gold" aria-hidden="true"></i>
+                    @if (Model.FeedbackCount > 0 && Model.AverageRating.HasValue)
+                    {
+                        <span class="hd-rating-score">@Model.AverageRating.Value.ToString("0.0")/5</span>
+                        <span class="hd-rating-count">(@Model.FeedbackCount review@(Model.FeedbackCount == 1 ? "" : "s"))</span>
+                    }
+                    else
+                    {
+                        <span class="hd-rating-score">New</span>
+                        <span class="hd-rating-count">(0 reviews)</span>
+                    }
                 </div>
+            </div>
+
+            <!-- 5. Starting Rent -->
+            <div class="hd-price-row">
+                @if (Model.StartingPrice.HasValue)
+                {
+                    <span class="hd-price-main">@HostelManager.Services.UiFormat.Money(Model.StartingPrice.Value)</span>
+                    <span class="hd-price-unit">/ 30 days onwards</span>
+                }
+                else
+                {
+                    <span class="hd-price-unit">Rent not listed yet</span>
+                }
+            </div>
+
+            <hr class="hd-divider" />
+
+            <!-- 6. About this hostel -->
+            <div>
+                <h2 class="hd-section-title">About this hostel</h2>
+                <p class="hd-description text-break">
+                    @(string.IsNullOrWhiteSpace(Model.Description)
+                        ? "No description added yet."
+                        : Model.Description)
+                </p>
+            </div>
+
+            <hr class="hd-divider" />
+
+            <!-- 7. Facilities and amenities -->
+            <div>
+                <h2 class="hd-section-title">Facilities and amenities</h2>
+                @if (Model.Amenities.Count == 0)
+                {
+                    <p class="hd-description">No amenities listed yet.</p>
+                }
+                else
+                {
+                    <div class="hd-amenities-grid">
+                        @foreach (string amenity in Model.Amenities)
+                        {
+                            <div class="hd-amenity-item">
+                                <span class="hd-amenity-icon" aria-hidden="true">@Html.Raw(GetAmenitySvg(amenity))</span>
+                                <span class="hd-amenity-label">@amenity</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <hr class="hd-divider" />
+
+            <!-- 8. Room types (NO bed availability count for visitors) -->
+            <div>
+                <h2 class="hd-section-title">Room types</h2>
+                @if (Model.Rooms.Count == 0)
+                {
+                    <p class="hd-description">No room types have been listed for this hostel yet.</p>
+                }
+                else
+                {
+                    <div class="hd-room-list">
+                        @foreach (var room in Model.Rooms)
+                        {
+                            <div class="hd-room-row">
+                                <div class="hd-room-left">
+                                    <div class="hd-room-icon" aria-hidden="true">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M2 4v16" />
+                                            <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+                                            <path d="M2 17h20" />
+                                            <path d="M6 8v9" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="hd-room-name">@room.SharingText</div>
+                                        <div class="hd-room-meta">@room.BathroomType Bath &bull; @room.AcType</div>
+                                    </div>
+                                </div>
+                                <div class="hd-room-right">
+                                    @if (room.PricePerBed > 0)
+                                    {
+                                        <div class="hd-room-price">@HostelManager.Services.UiFormat.Money(room.PricePerBed)</div>
+                                        <div class="hd-room-period">/ 30 days</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="hd-room-period">Price not set</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <hr class="hd-divider" />
+
+            <!-- 9. Ratings & reviews -->
+            <div>
+                <h2 class="hd-section-title">Ratings &amp; reviews</h2>
+                @if (Model.FeedbackCount == 0)
+                {
+                    <p class="hd-description">No reviews yet.</p>
+                }
+                else
+                {
+                    <div class="hd-rating-summary">
+                        <div class="hd-rating-big">
+                            <div class="hd-rating-big-num">@(Model.AverageRating?.ToString("0.0") ?? "0.0")</div>
+                            <div class="hd-rating-stars-sm" aria-label="@Model.AverageRating out of 5 stars">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    bool filled = Model.AverageRating.HasValue && s <= Math.Round(Model.AverageRating.Value);
+                                    <i class="bi @(filled ? "bi-star-fill" : "bi-star")" aria-hidden="true"></i>
+                                }
+                            </div>
+                            <div class="hd-rating-count small mt-1">@Model.FeedbackCount review@(Model.FeedbackCount == 1 ? "" : "s")</div>
+                        </div>
+
+                        <div class="hd-rating-dist">
+                            @for (int star = 5; star >= 1; star--)
+                            {
+                                int count = Model.RatingDistribution[5 - star];
+                                int pct = Model.FeedbackCount > 0 ? (int)Math.Round(100.0 * count / Model.FeedbackCount) : 0;
+                                <div class="hd-dist-row">
+                                    <span class="hd-dist-label">@star <i class="bi bi-star-fill hd-star-gold" aria-hidden="true"></i></span>
+                                    <div class="hd-dist-track">
+                                        <div class="hd-dist-fill" style="width: @(pct)%;"></div>
+                                    </div>
+                                    <span class="hd-dist-count">@count</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <hr class="hd-divider" />
+
+                    <div class="hd-review-list">
+                        @foreach (var fb in Model.FeedbackItems)
+                        {
+                            <div class="hd-review-item">
+                                <div class="hd-review-header">
+                                    <span class="hd-review-author">
+                                        <span class="hd-avatar-circle" aria-hidden="true"><i class="bi bi-person"></i></span>
+                                        <span>@(fb.IsVerifiedResident ? "Verified resident" : "Resident")</span>
+                                    </span>
+                                    <span class="hd-review-date">@fb.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                </div>
+                                <div class="hd-rating-stars-sm" aria-label="@fb.Rating out of 5 stars">
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="bi @(s <= fb.Rating ? "bi-star-fill" : "bi-star")" aria-hidden="true"></i>
+                                    }
+                                </div>
+                                <p class="hd-review-text text-break">@fb.Comment</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- 10. Contact Hostel Button -->
+            @if (!isAuthenticated)
+            {
+                <a href="@loginReturnUrl" class="hd-contact-btn">
+                    <i class="bi bi-telephone" aria-hidden="true"></i> Contact Hostel
+                </a>
+            }
+            else if (!string.IsNullOrEmpty(Model.WhatsAppUrl))
+            {
+                <a href="@Model.WhatsAppUrl" target="_blank" rel="noopener noreferrer" class="hd-contact-btn">
+                    <i class="bi bi-telephone" aria-hidden="true"></i> Contact Hostel
+                </a>
+            }
+            else
+            {
+                <button type="button" class="hd-contact-btn" data-bs-toggle="modal" data-bs-target="#contactInfoModal">
+                    <i class="bi bi-telephone" aria-hidden="true"></i> Contact Hostel
+                </button>
             }
         </div>
-    }
-
-    <partial name="_FeedbackList" model="Model" />
+    </div>
 </div>
+
+@if (imageCount > 0)
+{
+    <div class="modal fade" id="galleryModal" tabindex="-1" aria-labelledby="galleryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="galleryModalLabel">@Model.Name Photos</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div id="detailsGalleryCarousel" class="carousel slide" data-bs-ride="false">
+                        <div class="carousel-inner">
+                            @for (int i = 0; i < imageCount; i++)
+                            {
+                                <div class="carousel-item @(i == 0 ? "active" : "")">
+                                    <img src="~/uploads/hostels/@Model.ImageFileNames[i]"
+                                         data-fallback-src="@Url.Content("~/images/hostel-placeholder.svg")"
+                                         alt="@Model.Name photo @(i + 1)"
+                                         class="d-block w-100"
+                                         style="max-height: 75vh; object-fit: contain; background: #111;" />
+                                </div>
+                            }
+                        </div>
+                        @if (imageCount > 1)
+                        {
+                            <button class="carousel-control-prev" type="button" data-bs-target="#detailsGalleryCarousel" data-bs-slide="prev" aria-label="Previous photo">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#detailsGalleryCarousel" data-bs-slide="next" aria-label="Next photo">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var galleryModal = document.getElementById("galleryModal");
+            if (!galleryModal) return;
+            galleryModal.addEventListener("show.bs.modal", function (event) {
+                var trigger = event.relatedTarget;
+                if (!trigger) return;
+                var idx = parseInt(trigger.getAttribute("data-slide-index") || "0", 10);
+                var carouselEl = document.getElementById("detailsGalleryCarousel");
+                if (carouselEl && window.bootstrap) {
+                    var instance = bootstrap.Carousel.getOrCreateInstance(carouselEl);
+                    instance.to(idx);
+                }
+            });
+        });
+    </script>
+}
+
+@if (isAuthenticated && string.IsNullOrEmpty(Model.WhatsAppUrl))
+{
+    <div class="modal fade" id="contactInfoModal" tabindex="-1" aria-labelledby="contactInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="contactInfoModalLabel">Contact @Model.Name</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-1">Managed by <strong>@Model.OwnerDisplayName</strong>.</p>
+                    <p class="text-muted mb-0">The owner has not added a WhatsApp contact number yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+}

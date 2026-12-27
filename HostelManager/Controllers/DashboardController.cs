@@ -28,15 +28,16 @@ public class DashboardController : Controller
         return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
     }
 
-    // GET: /Dashboard or /Dashboard/Index?hostelId=1 (Owner only, BR20)
+    // GET: /Dashboard or /Dashboard/Index?hostelId=1&myHostelId=2 (Owner only, BR20)
     [Authorize(Roles = "Owner")]
     [HttpGet]
-    public IActionResult Index(int? hostelId)
+    public IActionResult Index(int? hostelId, int? myHostelId)
     {
         string ownerId = GetUserId();
 
-        // 1. Load all hostels owned by THIS owner with rooms and beds (BR18, BR20).
+        // 1. Load all hostels owned by THIS owner with images, rooms, and beds (BR18, BR20).
         List<Hostel> myHostels = _context.Hostels
+            .Include(h => h.Images)
             .Include(h => h.Rooms)
             .ThenInclude(r => r.Beds)
             .Where(h => h.OwnerId == ownerId)
@@ -54,15 +55,62 @@ public class DashboardController : Controller
             .GroupBy(m => m.HostelId)
             .ToDictionary(g => g.Key, g => g.Count());
 
+        var activeBedIdsByHostel = activeMemberships
+            .Where(m => m.BedId != null)
+            .GroupBy(m => m.HostelId)
+            .ToDictionary(g => g.Key, g => g.Select(m => m.BedId!.Value).ToHashSet());
+
+        var ownerHostelIds = myHostels.Select(h => h.Id).ToList();
+        var visibleFeedbackByHostel = _context.Feedbacks
+            .Where(f => ownerHostelIds.Contains(f.HostelId) && !f.IsHiddenByOwner)
+            .GroupBy(f => f.HostelId)
+            .ToDictionary(
+                g => g.Key,
+                g => new { Avg = Math.Round(g.Average(f => f.Rating), 1), Count = g.Count() });
+
+        int? selectedPanelHostelId = (myHostelId.HasValue && ownerHostelIds.Contains(myHostelId.Value))
+            ? myHostelId.Value
+            : myHostels.FirstOrDefault()?.Id;
+
         var hostelRows = new List<HostelSummaryRow>();
         var filterOptions = new List<SelectListItem>();
+        var panelFilterOptions = new List<SelectListItem>();
+        var hostelOverviews = new List<HostelOverviewItem>();
 
         foreach (Hostel hostel in myHostels)
         {
             int rooms = hostel.Rooms.Count();
             int beds = hostel.Rooms.Sum(r => r.Beds.Count());
             int staying = activeCountsByHostel.TryGetValue(hostel.Id, out int count) ? count : 0;
-            int free = beds - staying;
+            int free = Math.Max(0, beds - staying);
+            int occPct = beds > 0 ? (int)Math.Round(100.0 * staying / beds) : 0;
+            int availPct = beds > 0 ? Math.Max(0, 100 - occPct) : 0;
+
+            activeBedIdsByHostel.TryGetValue(hostel.Id, out HashSet<int>? occupiedBedIds);
+            occupiedBedIds ??= new HashSet<int>();
+
+            int acTotal = hostel.Rooms.Where(r => r.IsAirConditioned).Sum(r => r.Beds.Count);
+            int acOcc = hostel.Rooms.Where(r => r.IsAirConditioned).SelectMany(r => r.Beds).Count(b => occupiedBedIds.Contains(b.Id));
+            int nonAcTotal = hostel.Rooms.Where(r => !r.IsAirConditioned).Sum(r => r.Beds.Count);
+            int nonAcOcc = hostel.Rooms.Where(r => !r.IsAirConditioned).SelectMany(r => r.Beds).Count(b => occupiedBedIds.Contains(b.Id));
+
+            string? coverFile = hostel.Images
+                .OrderBy(i => i.DisplayOrder)
+                .ThenBy(i => i.Id)
+                .Select(i => i.ImagePath)
+                .FirstOrDefault();
+
+            string coverUrl = !string.IsNullOrWhiteSpace(coverFile)
+                ? Url.Content($"~/uploads/hostels/{coverFile}")
+                : Url.Content("~/images/hostel-default.jpg");
+
+            double? avgRating = null;
+            int reviewCount = 0;
+            if (visibleFeedbackByHostel.TryGetValue(hostel.Id, out var fbStats))
+            {
+                avgRating = fbStats.Avg;
+                reviewCount = fbStats.Count;
+            }
 
             hostelRows.Add(new HostelSummaryRow
             {
@@ -74,11 +122,38 @@ public class DashboardController : Controller
                 FreeBeds = free
             });
 
+            hostelOverviews.Add(new HostelOverviewItem
+            {
+                HostelId = hostel.Id,
+                Name = hostel.Name,
+                Address = hostel.Address,
+                CoverImageUrl = coverUrl,
+                RoomCount = rooms,
+                TotalBeds = beds,
+                OccupiedBeds = staying,
+                AvailableBeds = free,
+                OccupancyPercent = occPct,
+                AvailablePercent = availPct,
+                AcTotalBeds = acTotal,
+                AcOccupiedBeds = acOcc,
+                NonAcTotalBeds = nonAcTotal,
+                NonAcOccupiedBeds = nonAcOcc,
+                AverageRating = avgRating,
+                ReviewCount = reviewCount
+            });
+
             filterOptions.Add(new SelectListItem
             {
                 Value = hostel.Id.ToString(),
                 Text = hostel.Name,
                 Selected = hostelId.HasValue && hostelId.Value == hostel.Id
+            });
+
+            panelFilterOptions.Add(new SelectListItem
+            {
+                Value = hostel.Id.ToString(),
+                Text = hostel.Name,
+                Selected = selectedPanelHostelId.HasValue && selectedPanelHostelId.Value == hostel.Id
             });
         }
 
@@ -137,8 +212,11 @@ public class DashboardController : Controller
         {
             PendingPaymentCount = pendingCount,
             SelectedHostelId = hostelId,
+            SelectedPanelHostelId = selectedPanelHostelId,
             HostelFilterOptions = filterOptions,
+            PanelHostelFilterOptions = panelFilterOptions,
             Hostels = hostelRows,
+            HostelOverviews = hostelOverviews,
             DueResidents = dueRows
         };
 

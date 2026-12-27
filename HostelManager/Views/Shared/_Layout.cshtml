@@ -147,6 +147,12 @@ else if (isResident)
                     <a class="editorial-nav-link @(controller == "Resident" && action == "Dashboard" ? "active" : "")" asp-controller="Resident" asp-action="Dashboard">
                         <i class="bi bi-house" aria-hidden="true"></i> Dashboard
                     </a>
+                    <a class="editorial-nav-link @(controller == "Payment" && action == "Pay" ? "active" : "")" asp-controller="Payment" asp-action="Pay">
+                        <i class="bi bi-credit-card" aria-hidden="true"></i> Pay Fee
+                    </a>
+                    <a class="editorial-nav-link @(controller == "Payment" && action == "MyPayments" ? "active" : "")" asp-controller="Payment" asp-action="MyPayments">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i> Payments
+                    </a>
                     <a class="editorial-nav-link @(controller == "Home" ? "active" : "")" asp-controller="Home" asp-action="Hostels">
                         <i class="bi bi-search" aria-hidden="true"></i> Browse Hostels
                     </a>
@@ -189,6 +195,12 @@ else if (isResident)
             <nav class="flex-grow-1">
                 <a class="nav-link-mobile @(controller == "Resident" && action == "Dashboard" ? "active" : "")" asp-controller="Resident" asp-action="Dashboard">
                     <i class="bi bi-house" aria-hidden="true"></i> Dashboard
+                </a>
+                <a class="nav-link-mobile @(controller == "Payment" && action == "Pay" ? "active" : "")" asp-controller="Payment" asp-action="Pay">
+                    <i class="bi bi-credit-card" aria-hidden="true"></i> Pay Fee
+                </a>
+                <a class="nav-link-mobile @(controller == "Payment" && action == "MyPayments" ? "active" : "")" asp-controller="Payment" asp-action="MyPayments">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i> Payments
                 </a>
                 <a class="nav-link-mobile @(controller == "Home" ? "active" : "")" asp-controller="Home" asp-action="Hostels">
                     <i class="bi bi-search" aria-hidden="true"></i> Browse Hostels

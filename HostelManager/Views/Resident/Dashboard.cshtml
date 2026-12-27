@@ -71,8 +71,14 @@ else
                         <dt class="col-sm-4 text-muted">Address</dt>
                         <dd class="col-sm-8 text-break">@hostelAddress</dd>
 
-                        <dt class="col-sm-4 text-muted">Room / Bed</dt>
-                        <dd class="col-sm-8 fw-semibold">Room @roomNumber &bull; Bed @bedNumber</dd>
+                        <dt class="col-sm-4 text-muted">Room Number</dt>
+                        <dd class="col-sm-8 fw-semibold">@roomNumber</dd>
+
+                        <dt class="col-sm-4 text-muted">Bed Number</dt>
+                        <dd class="col-sm-8 fw-semibold">Bed @bedNumber</dd>
+
+                        <dt class="col-sm-4 text-muted">Monthly Fee</dt>
+                        <dd class="col-sm-8 fw-semibold">@HostelManager.Services.UiFormat.Money(Model.ActiveMembership?.MonthlyFee ?? 0m)</dd>
 
                         <dt class="col-sm-4 text-muted">Joining Date</dt>
                         <dd class="col-sm-8">@HostelManager.Services.UiFormat.Date(joiningDate)</dd>
@@ -110,7 +116,13 @@ else
 
         <div class="col-12 col-lg-5">
             <div class="d-grid gap-2">
-                <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-primary">
+                <a asp-controller="Payment" asp-action="Pay" class="btn btn-primary">
+                    <i class="bi bi-credit-card me-1" aria-hidden="true"></i> Pay Rent / Upload Proof
+                </a>
+                <a asp-controller="Payment" asp-action="MyPayments" class="btn btn-outline-secondary">
+                    <i class="bi bi-clock-history me-1" aria-hidden="true"></i> Payment History
+                </a>
+                <a asp-controller="Complaint" asp-action="MyComplaints" class="btn btn-outline-secondary">
                     <i class="bi bi-chat-square-text me-1" aria-hidden="true"></i> Complaints
                 </a>
                 <a asp-controller="Feedback" asp-action="MyFeedback" class="btn btn-outline-secondary">

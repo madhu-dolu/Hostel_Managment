@@ -6,6 +6,8 @@
     int overallPercent = totalBeds > 0 ? (int)Math.Round(100.0 * totalResidents / totalBeds) : 0;
 }
 
+<link rel="stylesheet" href="~/css/hostel-overview.css" asp-append-version="true" />
+
 <div class="hero-banner">
     <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
         <div>
@@ -67,7 +69,7 @@ else
     </div>
 
     <div class="row g-4">
-        <div class="col-12 col-lg-8">
+        <div class="col-12 col-lg-7">
             <div class="card">
                 <div class="card-body">
                     <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
@@ -76,7 +78,11 @@ else
                             <div class="text-muted small">Residents requiring immediate review</div>
                         </div>
                         <form asp-action="Index" method="get">
-                            <select name="hostelId" asp-items="Model.HostelFilterOptions" class="form-select form-select-sm filter-select-inline" aria-label="Filter by hostel" onchange="this.form.submit()">
+                            @if (Model.SelectedPanelHostelId.HasValue)
+                            {
+                                <input type="hidden" name="myHostelId" value="@Model.SelectedPanelHostelId.Value" />
+                            }
+                            <select name="hostelId" asp-items="Model.HostelFilterOptions" class="form-select form-select-sm filter-select-inline" aria-label="Filter due soon by hostel" onchange="this.form.submit()">
                                 <option value="">All my hostels</option>
                             </select>
                         </form>
@@ -152,34 +158,262 @@ else
             </div>
         </div>
 
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-5">
             <div class="card">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="mb-0">My Hostels</h2>
-                        <a asp-controller="Hostel" asp-action="Index" class="small fw-semibold text-decoration-none">+ View All</a>
+                    <div class="ho-panel-header">
+                        <h2 class="ho-title">Hostel Overview</h2>
+                        @if (Model.HostelOverviews.Count > 0)
+                        {
+                            <div class="ho-select-wrap">
+                                <label for="hostelOverviewSelect" class="ho-select-label">Select Hostel:</label>
+                                <select id="hostelOverviewSelect"
+                                        asp-items="Model.PanelHostelFilterOptions"
+                                        class="form-select form-select-sm ho-select"
+                                        aria-label="Select hostel for overview"></select>
+                            </div>
+                        }
                     </div>
 
-                    @foreach (var h in Model.Hostels)
+                    @if (Model.HostelOverviews.Count == 0)
                     {
-                        int percent = h.BedCount > 0 ? (int)Math.Round(100.0 * h.ResidentsStaying / h.BedCount) : 0;
-                        string widthClass = percent == 0 ? "w-0" : (percent <= 25 ? "w-25" : (percent <= 50 ? "w-50" : (percent <= 75 ? "w-75" : "w-100")));
-                        <div class="border rounded p-2 mb-3">
-                            <div class="d-flex gap-3 align-items-center">
-                                <img src="~/images/hostel-default.jpg" alt="@h.HostelName" class="hostel-thumb" loading="lazy" />
-                                <div class="flex-grow-1 min-width-0">
-                                    <a asp-controller="Room" asp-action="Index" asp-route-hostelId="@h.HostelId" class="fw-semibold text-decoration-none text-break d-block">@h.HostelName</a>
-                                    <div class="text-muted small mb-2">@h.RoomCount Room(s)</div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="progress flex-grow-1" role="progressbar" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
-                                            <div class="progress-bar @widthClass"></div>
-                                        </div>
-                                        <span class="small fw-semibold">@percent%</span>
-                                    </div>
-                                    <div class="text-muted small mt-1">@h.ResidentsStaying / @h.BedCount Beds occupied</div>
+                        <div class="empty-state py-4">
+                            <i class="bi bi-building" aria-hidden="true"></i>
+                            <p class="mb-2">No hostels created yet.</p>
+                            <a asp-controller="Hostel" asp-action="Create" class="btn btn-primary btn-sm">Add Hostel</a>
+                        </div>
+                    }
+                    else
+                    {
+                        var initial = Model.HostelOverviews.FirstOrDefault(h => h.HostelId == Model.SelectedPanelHostelId)
+                            ?? Model.HostelOverviews[0];
+                        double circumference = 314.16;
+                        double occDash = initial.TotalBeds > 0 ? circumference * initial.OccupiedBeds / initial.TotalBeds : 0;
+                        double availDash = initial.TotalBeds > 0 ? circumference * initial.AvailableBeds / initial.TotalBeds : 0;
+
+                        <div class="ho-inner-card">
+                            <img id="hoCoverImg"
+                                 src="@initial.CoverImageUrl"
+                                 data-fallback-src="@Url.Content("~/images/hostel-default.jpg")"
+                                 alt="@initial.Name"
+                                 class="ho-cover-img"
+                                 loading="lazy" />
+                            <div class="ho-cover-meta">
+                                <div id="hoHostelName" class="ho-hostel-name text-break">@initial.Name</div>
+                                <div class="ho-hostel-address text-break">
+                                    <i class="bi bi-geo-alt mt-1" aria-hidden="true"></i>
+                                    <span id="hoHostelAddress">@initial.Address</span>
                                 </div>
                             </div>
                         </div>
+
+                        <div class="ho-availability-card">
+                            <div class="ho-section-heading">Bed availability</div>
+
+                            <div class="ho-chart-layout">
+                                <div class="ho-donut-wrap">
+                                    <div id="hoChartTooltip" class="ho-tooltip" role="status" aria-live="polite"></div>
+                                    <svg class="ho-donut-svg" viewBox="0 0 140 140" aria-label="Bed availability doughnut chart">
+                                        <circle cx="70" cy="70" r="50" fill="none" stroke="#E5E7EB" stroke-width="16" />
+                                        <circle id="hoAvailableArc"
+                                                class="ho-donut-segment"
+                                                cx="70" cy="70" r="50"
+                                                fill="none"
+                                                stroke="#10B5A5"
+                                                stroke-width="16"
+                                                stroke-dasharray="@availDash.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                                stroke-dashoffset="@((-occDash).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                                data-segment="available" />
+                                        <circle id="hoOccupiedArc"
+                                                class="ho-donut-segment"
+                                                cx="70" cy="70" r="50"
+                                                fill="none"
+                                                stroke="#25866B"
+                                                stroke-width="16"
+                                                stroke-dasharray="@occDash.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) @circumference.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                                stroke-dashoffset="0"
+                                                data-segment="occupied" />
+                                    </svg>
+                                    <div class="ho-donut-center">
+                                        <span id="hoTotalBedsCenter" class="ho-donut-total">@initial.TotalBeds</span>
+                                        <span class="ho-donut-label">Total beds</span>
+                                        <span id="hoOccupancyCenter" class="ho-donut-pct">(@initial.OccupancyPercent% Occupied)</span>
+                                    </div>
+                                </div>
+
+                                <div class="ho-bars-col">
+                                    <div class="ho-bar-row">
+                                        <div class="ho-bar-top">
+                                            <span class="ho-bar-label"><span class="ho-dot ho-dot--occupied"></span> Occupied</span>
+                                            <span id="hoOccupiedText" class="ho-bar-val">@initial.OccupiedBeds (@initial.OccupancyPercent%)</span>
+                                        </div>
+                                        <div class="ho-bar-track">
+                                            <div id="hoOccupiedBar" class="ho-bar-fill ho-bar-fill--occupied" style="width: @(initial.OccupancyPercent)%;"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="ho-bar-row">
+                                        <div class="ho-bar-top">
+                                            <span class="ho-bar-label"><span class="ho-dot ho-dot--available"></span> Available</span>
+                                            <span id="hoAvailableText" class="ho-bar-val">@initial.AvailableBeds (@initial.AvailablePercent%)</span>
+                                        </div>
+                                        <div class="ho-bar-track">
+                                            <div id="hoAvailableBar" class="ho-bar-fill ho-bar-fill--available" style="width: @(initial.AvailablePercent)%;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="ho-ac-row">
+                                <span class="ho-ac-chip">
+                                    <i class="bi bi-snow" aria-hidden="true"></i>
+                                    <span>AC: <strong id="hoAcText">@initial.AcOccupiedBeds/@initial.AcTotalBeds beds</strong></span>
+                                </span>
+                                <span class="ho-ac-chip">
+                                    <i class="bi bi-wind" aria-hidden="true"></i>
+                                    <span>Non-AC: <strong id="hoNonAcText">@initial.NonAcOccupiedBeds/@initial.NonAcTotalBeds beds</strong></span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="ho-stats-grid">
+                            <div class="ho-mini-stat">
+                                <span class="ho-mini-icon ho-mini-icon--green" aria-hidden="true"><i class="bi bi-door-open"></i></span>
+                                <span id="hoTotalRooms" class="ho-mini-val">@initial.RoomCount</span>
+                                <span class="ho-mini-label">Total rooms</span>
+                            </div>
+                            <div class="ho-mini-stat">
+                                <span class="ho-mini-icon ho-mini-icon--green" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 4v16" />
+                                        <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+                                        <path d="M2 17h20" />
+                                        <path d="M6 8v9" />
+                                    </svg>
+                                </span>
+                                <span id="hoOccupancyStat" class="ho-mini-val">@(initial.OccupancyPercent)%</span>
+                                <span class="ho-mini-label">Occupancy</span>
+                            </div>
+                            <div class="ho-mini-stat">
+                                <span class="ho-mini-icon ho-mini-icon--gold" aria-hidden="true"><i class="bi bi-star"></i></span>
+                                @if (initial.ReviewCount > 0 && initial.AverageRating.HasValue)
+                                {
+                                    <span id="hoRatingStat" class="ho-mini-val">@initial.AverageRating.Value.ToString("0.0")</span>
+                                }
+                                else
+                                {
+                                    <span id="hoRatingStat" class="ho-mini-val ho-mini-val--muted">No ratings yet.</span>
+                                }
+                                <span class="ho-mini-label">Rating</span>
+                            </div>
+                        </div>
+
+                        <script type="application/json" id="hostelOverviewData">
+                            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.HostelOverviews))
+                        </script>
+                        <script>
+                            document.addEventListener("DOMContentLoaded", function () {
+                                var dataEl = document.getElementById("hostelOverviewData");
+                                var selectEl = document.getElementById("hostelOverviewSelect");
+                                if (!dataEl || !selectEl) return;
+
+                                var items = JSON.parse(dataEl.textContent || "[]");
+                                var byId = {};
+                                items.forEach(function (item) { byId[String(item.HostelId)] = item; });
+
+                                var currentItem = byId[selectEl.value] || items[0];
+                                var circumference = 314.16;
+
+                                var coverImg = document.getElementById("hoCoverImg");
+                                var nameEl = document.getElementById("hoHostelName");
+                                var addrEl = document.getElementById("hoHostelAddress");
+                                var totalCenterEl = document.getElementById("hoTotalBedsCenter");
+                                var occCenterEl = document.getElementById("hoOccupancyCenter");
+                                var occArc = document.getElementById("hoOccupiedArc");
+                                var availArc = document.getElementById("hoAvailableArc");
+                                var occText = document.getElementById("hoOccupiedText");
+                                var availText = document.getElementById("hoAvailableText");
+                                var occBar = document.getElementById("hoOccupiedBar");
+                                var availBar = document.getElementById("hoAvailableBar");
+                                var acText = document.getElementById("hoAcText");
+                                var nonAcText = document.getElementById("hoNonAcText");
+                                var roomsEl = document.getElementById("hoTotalRooms");
+                                var occStatEl = document.getElementById("hoOccupancyStat");
+                                var ratingEl = document.getElementById("hoRatingStat");
+                                var tooltipEl = document.getElementById("hoChartTooltip");
+
+                                function renderOverview(item) {
+                                    if (!item) return;
+                                    currentItem = item;
+                                    coverImg.src = item.CoverImageUrl || "@Url.Content("~/images/hostel-default.jpg")";
+                                    coverImg.alt = item.Name;
+                                    nameEl.textContent = item.Name;
+                                    addrEl.textContent = item.Address;
+
+                                    totalCenterEl.textContent = item.TotalBeds;
+                                    occCenterEl.textContent = "(" + item.OccupancyPercent + "% Occupied)";
+
+                                    var occDash = item.TotalBeds > 0 ? (circumference * item.OccupiedBeds / item.TotalBeds) : 0;
+                                    var availDash = item.TotalBeds > 0 ? (circumference * item.AvailableBeds / item.TotalBeds) : 0;
+
+                                    occArc.setAttribute("stroke-dasharray", occDash.toFixed(2) + " " + circumference.toFixed(2));
+                                    occArc.setAttribute("stroke-dashoffset", "0");
+                                    availArc.setAttribute("stroke-dasharray", availDash.toFixed(2) + " " + circumference.toFixed(2));
+                                    availArc.setAttribute("stroke-dashoffset", (-occDash).toFixed(2));
+
+                                    occText.textContent = item.OccupiedBeds + " (" + item.OccupancyPercent + "%)";
+                                    availText.textContent = item.AvailableBeds + " (" + item.AvailablePercent + "%)";
+                                    occBar.style.width = item.OccupancyPercent + "%";
+                                    availBar.style.width = item.AvailablePercent + "%";
+
+                                    acText.textContent = item.AcOccupiedBeds + "/" + item.AcTotalBeds + " beds";
+                                    nonAcText.textContent = item.NonAcOccupiedBeds + "/" + item.NonAcTotalBeds + " beds";
+
+                                    roomsEl.textContent = item.RoomCount;
+                                    occStatEl.textContent = item.OccupancyPercent + "%";
+
+                                    if (item.ReviewCount > 0 && item.AverageRating !== null) {
+                                        ratingEl.textContent = Number(item.AverageRating).toFixed(1);
+                                        ratingEl.className = "ho-mini-val";
+                                    } else {
+                                        ratingEl.textContent = "No ratings yet.";
+                                        ratingEl.className = "ho-mini-val ho-mini-val--muted";
+                                    }
+                                    hideTooltip();
+                                }
+
+                                function showTooltip(segment) {
+                                    if (!currentItem || !tooltipEl) return;
+                                    if (segment === "occupied") {
+                                        tooltipEl.textContent = "Occupied: " + currentItem.OccupiedBeds + " beds (" + currentItem.OccupancyPercent + "%)";
+                                    } else {
+                                        tooltipEl.textContent = "Available: " + currentItem.AvailableBeds + " beds (" + currentItem.AvailablePercent + "%)";
+                                    }
+                                    tooltipEl.classList.add("is-visible");
+                                }
+
+                                function hideTooltip() {
+                                    if (tooltipEl) tooltipEl.classList.remove("is-visible");
+                                }
+
+                                [occArc, availArc].forEach(function (arc) {
+                                    if (!arc) return;
+                                    arc.addEventListener("mouseenter", function () { showTooltip(arc.getAttribute("data-segment")); });
+                                    arc.addEventListener("mouseleave", hideTooltip);
+                                    arc.addEventListener("click", function (e) {
+                                        e.stopPropagation();
+                                        showTooltip(arc.getAttribute("data-segment"));
+                                    });
+                                });
+
+                                document.addEventListener("click", hideTooltip);
+
+                                selectEl.addEventListener("change", function () {
+                                    var selected = byId[selectEl.value];
+                                    renderOverview(selected);
+                                });
+                            });
+                        </script>
                     }
                 </div>
             </div>
