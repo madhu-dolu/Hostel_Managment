@@ -51,6 +51,20 @@ else
                         }
                     </div>
                     <p class="mb-0 text-break">@item.Comment</p>
+                    <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
+                        @if (!item.IsHiddenByOwner)
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-pencil me-1" aria-hidden="true"></i> Edit
+                            </a>
+                        }
+                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this feedback?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash me-1" aria-hidden="true"></i> Delete
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         }

@@ -228,6 +228,8 @@ public class OwnerProfileController : Controller
             ModelState.Remove(nameof(model.WhatsAppNumber));
         }
 
+        // Email cannot be modified for existing accounts; always preserve the stored value.
+        ModelState.Remove(nameof(model.Email));
         FillSummaryData(model, profile, ownerId);
 
         if (!ModelState.IsValid)

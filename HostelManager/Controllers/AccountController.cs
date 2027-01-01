@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using HostelManager.Data;
 using HostelManager.Models;
 using HostelManager.Models.ViewModels;
+using HostelManager.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace HostelManager.Controllers;
 
@@ -13,15 +16,18 @@ public class AccountController : Controller
     private readonly UserManager<IdentityUser> _userManager;
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly HostelDbContext _context;
+    private readonly ResidentEmailOtpService _otpService;
 
     public AccountController(
         UserManager<IdentityUser> userManager,
         SignInManager<IdentityUser> signInManager,
-        HostelDbContext context)
+        HostelDbContext context,
+        ResidentEmailOtpService otpService)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
+        _otpService = otpService;
     }
 
     // GET: /Account/Register (public page for new hostel owners only)
@@ -195,27 +201,200 @@ public class AccountController : Controller
 
         if (result.Succeeded)
         {
-            // Redirect back to the page they tried to open, if it is a safe local URL.
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            {
-                return Redirect(returnUrl);
-            }
-
-            // Send Residents to Resident Dashboard, and Owners to Owner Dashboard.
             IdentityUser? loggedInUser = await _userManager.FindByEmailAsync(model.Email.Trim());
-            if (loggedInUser != null)
-            {
-                if (await _userManager.IsInRoleAsync(loggedInUser, "Resident"))
-                {
-                    return RedirectToAction("Dashboard", "Resident");
-                }
-            }
-
-            return RedirectToAction("Index", "Dashboard");
+            return await RedirectAfterSignInAsync(loggedInUser, returnUrl);
         }
 
         ModelState.AddModelError(string.Empty, "Invalid email or password.");
         return View(model);
+    }
+
+    // Shared post-login redirect so password and Google sign-in behave identically.
+    private async Task<IActionResult> RedirectAfterSignInAsync(IdentityUser? user, string? returnUrl)
+    {
+        // Redirect back to the page they tried to open, if it is a safe local URL.
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
+
+        // Send Residents to Resident Dashboard, and Owners to Owner Dashboard.
+        if (user != null && await _userManager.IsInRoleAsync(user, "Resident"))
+        {
+            return RedirectToAction("Dashboard", "Resident");
+        }
+
+        return RedirectToAction("Index", "Dashboard");
+    }
+
+    // POST: /Account/ExternalLogin (starts the Google OAuth 2.0 challenge)
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ExternalLogin(string provider, string? returnUrl = null)
+    {
+        // Only allow Google; do not challenge if secrets are missing and the scheme is not registered.
+        if (!string.Equals(provider, "Google", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Error"] = "Google sign-in failed. Please try again.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        var schemes = await _signInManager.GetExternalAuthenticationSchemesAsync();
+        bool googleEnabled = schemes.Any(s => string.Equals(s.Name, "Google", StringComparison.OrdinalIgnoreCase));
+        if (!googleEnabled)
+        {
+            TempData["Error"] = "Google sign-in is not configured.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        string? redirectUrl = Url.Action(nameof(ExternalLoginCallback), "Account", new { returnUrl });
+        var properties = _signInManager.ConfigureExternalAuthenticationProperties("Google", redirectUrl);
+        return Challenge(properties, "Google");
+    }
+
+    // GET: /Account/ExternalLoginCallback (handles Google's response; existing accounts only)
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null, string? remoteError = null)
+    {
+        if (!string.IsNullOrEmpty(remoteError))
+        {
+            TempData["Error"] = "Google sign-in failed. Please try again.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        ExternalLoginInfo? info = await _signInManager.GetExternalLoginInfoAsync();
+        if (info == null)
+        {
+            TempData["Error"] = "Google sign-in failed. Please try again.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        string? email = info.Principal.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            TempData["Error"] = "Google sign-in failed. Please try again.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        // If this Google login is already linked in AspNetUserLogins, sign that user in right away.
+        var signInResult = await _signInManager.ExternalLoginSignInAsync(
+            info.LoginProvider,
+            info.ProviderKey,
+            isPersistent: false,
+            bypassTwoFactor: true);
+
+        if (signInResult.Succeeded)
+        {
+            IdentityUser? linkedUser = await _userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+            return await RedirectAfterSignInAsync(linkedUser, returnUrl);
+        }
+
+        // Otherwise match an EXISTING account by email. Never create accounts or assign roles (BR1, BR2).
+        IdentityUser? user = await _userManager.FindByEmailAsync(email.Trim());
+        if (user == null)
+        {
+            TempData["Error"] = "No account found for this Google email. Owners can register first. Residents must ask their hostel owner to create the account.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        // Link this Google login to the existing account in AspNetUserLogins and sign them in.
+        IdentityResult addLoginResult = await _userManager.AddLoginAsync(user, info);
+        if (!addLoginResult.Succeeded)
+        {
+            TempData["Error"] = "Google sign-in failed. Please try again.";
+            return RedirectToAction(nameof(Login), new { returnUrl });
+        }
+
+        await _signInManager.SignInAsync(user, isPersistent: false);
+        return await RedirectAfterSignInAsync(user, returnUrl);
+    }
+
+    // GET: /Account/ResidentEmailLogin (public passwordless email code sign-in for Residents only)
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ResidentEmailLogin(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        return View(new ResidentEmailOtpRequestViewModel());
+    }
+
+    // POST: /Account/ResidentEmailLogin
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("resident-otp-request")]
+    public async Task<IActionResult> ResidentEmailLogin(ResidentEmailOtpRequestViewModel model, string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        string? clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+        OtpRequestResult result = await _otpService.RequestOtpAsync(model.Email, clientIp);
+
+        if (result.Status == OtpRequestStatus.Sent)
+        {
+            TempData["OtpEmail"] = model.Email.Trim();
+            TempData["Success"] = result.Message;
+            if (result.UsedConsoleFallback)
+            {
+                TempData["Info"] = "Development mode: SMTP is not configured, so the code was written to the application console log.";
+            }
+            return RedirectToAction(nameof(VerifyResidentEmailOtp), new { returnUrl });
+        }
+
+        ModelState.AddModelError(string.Empty, result.Message);
+        return View(model);
+    }
+
+    // GET: /Account/VerifyResidentEmailOtp
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult VerifyResidentEmailOtp(string? email = null, string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+        string? rememberedEmail = TempData.Peek("OtpEmail") as string;
+        return View(new ResidentEmailOtpVerifyViewModel
+        {
+            Email = !string.IsNullOrWhiteSpace(email) ? email.Trim() : (rememberedEmail ?? string.Empty)
+        });
+    }
+
+    // POST: /Account/VerifyResidentEmailOtp
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("resident-otp-verify")]
+    public async Task<IActionResult> VerifyResidentEmailOtp(ResidentEmailOtpVerifyViewModel model, string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = returnUrl;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        OtpVerifyResult result = await _otpService.VerifyOtpAsync(model.Email, model.Code);
+        if (!result.Succeeded || result.User == null)
+        {
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
+        }
+
+        await _signInManager.SignInAsync(result.User, isPersistent: model.RememberMe);
+        TempData.Remove("OtpEmail");
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
+
+        return RedirectToAction("Dashboard", "Resident");
     }
 
     // POST: /Account/Logout

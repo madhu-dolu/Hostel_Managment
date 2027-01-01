@@ -1,0 +1,56 @@
+@{
+    // WHY: Read role/login state from the cookie only; never query the database in the footer (BR35, BR36).
+    bool isSignedIn = User.Identity?.IsAuthenticated == true;
+    bool isOwner = isSignedIn && User.IsInRole("Owner");
+    bool isResident = isSignedIn && User.IsInRole("Resident");
+    bool showQuickLinks = !isSignedIn || isOwner || isResident;
+}
+
+<footer class="ft-footer">
+    <div class="container ft-container">
+        <div class="ft-grid">
+            <div class="ft-col">
+                <div class="ft-brand">Hostel Manager</div>
+                <div class="ft-copy">&copy; @DateTime.Now.Year Hostel Manager</div>
+            </div>
+
+            @if (showQuickLinks)
+            {
+                <div class="ft-col">
+                    <div class="ft-heading">Quick links</div>
+                    <nav class="ft-nav" aria-label="Footer quick links">
+                        @if (!isSignedIn)
+                        {
+                            <a class="ft-link" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="ft-link" asp-controller="Home" asp-action="Hostels">Browse hostels</a>
+                            <a class="ft-link" asp-controller="Account" asp-action="Login">Login</a>
+                            <a class="ft-link" asp-controller="Account" asp-action="Register">Register as owner</a>
+                        }
+                        else if (isOwner)
+                        {
+                            <a class="ft-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                            <a class="ft-link" asp-controller="Hostel" asp-action="Index">Hostels</a>
+                            <a class="ft-link" asp-controller="Membership" asp-action="Index">Residents</a>
+                            <a class="ft-link" asp-controller="Payment" asp-action="Index">Payments</a>
+                            <a class="ft-link" asp-controller="OwnerProfile" asp-action="Index">My Profile</a>
+                        }
+                        else if (isResident)
+                        {
+                            <a class="ft-link" asp-controller="Resident" asp-action="Dashboard">My Dashboard</a>
+                            <a class="ft-link" asp-controller="Payment" asp-action="MyPayments">My Payments</a>
+                            <a class="ft-link" asp-controller="Payment" asp-action="Pay">Pay Rent</a>
+                        }
+                    </nav>
+                </div>
+            }
+
+            <div class="ft-col">
+                <div class="ft-heading">Help</div>
+                <nav class="ft-nav" aria-label="Footer help">
+                    <a class="ft-link" asp-controller="Home" asp-action="Faq">FAQ</a>
+                    <a class="ft-link" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                </nav>
+            </div>
+        </div>
+    </div>
+</footer>

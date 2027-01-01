@@ -1,4 +1,4 @@
-        # Project-specific private uploads (payment screenshots)
+ # Project-specific private uploads (payment screenshots)
 PrivateUploads/
 HostelManager/PrivateUploads/
 
@@ -26,3 +26,6 @@ TestResults/
 # Local secrets / overrides
 secrets.json
 appsettings.*.local.json
+appsettings.Production.json
+HostelManager/appsettings.Production.json
+HostelManager/wwwroot/uploads/

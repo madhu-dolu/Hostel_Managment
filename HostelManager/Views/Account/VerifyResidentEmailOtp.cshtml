@@ -1,0 +1,64 @@
+@model HostelManager.Models.ViewModels.ResidentEmailOtpVerifyViewModel
+@{
+    ViewData["Title"] = "Enter Sign-In Code";
+}
+
+<div class="login-page-wrap">
+    <div class="login-page-card">
+        <div class="text-center">
+            <div class="login-page-brand d-inline-flex align-items-center justify-content-center gap-2">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-3 overflow-hidden" style="width: 56px; height: 56px; flex-shrink: 0;">
+                    <img src="~/images/bookmybed-icon.png?v=3" alt="BookMyBed" width="56" height="56" style="object-fit: contain;" />
+                </span>
+                <span>Hostel Manager</span>
+            </div>
+            <h1 class="login-page-title">Enter 6-digit code</h1>
+            <p class="login-page-subtitle">Check your inbox for your one-time sign-in code (expires in 5 minutes)</p>
+        </div>
+
+        <form asp-action="VerifyResidentEmailOtp" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" data-disable-on-submit>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="resident@example.com" autocomplete="email" />
+                </div>
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Code" class="form-label"></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+                    <input asp-for="Code" type="text" inputmode="numeric" maxlength="6" pattern="\d{6}" class="form-control text-center fw-semibold" style="letter-spacing: 0.35em;" placeholder="000000" autocomplete="one-time-code" />
+                </div>
+                <span asp-validation-for="Code" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3 form-check">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Verify &amp; log in
+            </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top text-center small">
+            <div class="mb-1">
+                <a asp-action="ResidentEmailLogin" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="fw-semibold text-decoration-underline">Request a new code</a>
+            </div>
+            <div>
+                <a asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="fw-semibold text-decoration-underline">Back to password login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

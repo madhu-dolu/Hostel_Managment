@@ -18,7 +18,7 @@
 }
 else
 {
-    <div class="row g-3">
+    <div class="row g-3 g-md-4">
         @foreach (var payment in Model)
         {
             var m = payment.HostelMembership;
@@ -26,20 +26,20 @@ else
             string hostelName = m?.Hostel?.Name ?? "-";
             string? roomNo = m?.Room?.RoomNumber ?? m?.Bed?.Room?.RoomNumber;
             int? bedNo = m?.Bed?.BedNumber;
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-md-6 col-xl-4">
                 <div class="card h-100">
-                    <div class="card-body">
+                    <div class="card-body d-flex flex-column">
                         <div class="d-flex gap-3 align-items-start mb-3">
                             <img src="@Url.Action("Screenshot", "Payment", new { id = payment.Id })"
                                  alt="Screenshot from @residentName"
-                                 class="payment-thumb"
+                                 class="payment-thumb flex-shrink-0"
                                  loading="lazy" />
-                            <div class="flex-grow-1 min-width-0">
+                            <div class="payment-meta-col">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
-                                    <h2 class="h5 mb-1 text-break">@residentName</h2>
+                                    <h2 class="h5 mb-1 payment-resident-name">@residentName</h2>
                                     <partial name="_StatusBadge" model="@payment.Status.ToString()" />
                                 </div>
-                                <div class="text-muted small text-break">
+                                <div class="text-muted small">
                                     @hostelName
                                     @if (bedNo != null)
                                     {
@@ -49,11 +49,11 @@ else
                                 <div class="fw-semibold mt-1">
                                     @payment.MonthsPaid month(s), @HostelManager.Services.UiFormat.Money(payment.AmountPaid)
                                 </div>
-                                <div class="text-muted small">Sent @HostelManager.Services.UiFormat.Date(payment.RequestedOn)</div>
+                                <div class="text-muted small text-nowrap">Sent @HostelManager.Services.UiFormat.Date(payment.RequestedOn)</div>
                             </div>
                         </div>
 
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="d-flex flex-wrap gap-2 mt-auto pt-2 payment-actions-bar">
                             <form asp-action="Approve" asp-route-id="@payment.Id" method="post" data-disable-on-submit>
                                 <button type="submit" class="btn btn-primary btn-sm">
                                     <i class="bi bi-check-lg" aria-hidden="true"></i> Approve

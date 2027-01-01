@@ -1,0 +1,79 @@
+/* Shared site footer — every class uses the ft- prefix with no element selectors. */
+.ft-footer {
+    background-color: #1B4332;
+    color: #F7F6F2;
+    border-top: 1px solid rgba(247, 246, 242, 0.18);
+    padding: 2rem 0;
+    margin-top: auto;
+}
+
+.ft-container {
+    max-width: 1140px;
+}
+
+.ft-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .ft-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem;
+    }
+}
+
+.ft-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.ft-brand {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #F7F6F2;
+}
+
+.ft-copy {
+    font-size: 0.875rem;
+    color: rgba(247, 246, 242, 0.8);
+}
+
+.ft-heading {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(247, 246, 242, 0.78);
+    margin-bottom: 0.25rem;
+}
+
+.ft-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.ft-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #F7F6F2;
+    text-decoration: none;
+    font-size: 0.95rem;
+    padding: 0 4px;
+    border-radius: 6px;
+}
+
+.ft-link:hover {
+    color: #FFFFFF;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.ft-link:focus-visible {
+    outline: 2px solid #F7F6F2;
+    outline-offset: 2px;
+}
