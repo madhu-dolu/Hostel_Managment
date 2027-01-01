@@ -92,7 +92,7 @@ SELECT
     s.JoinDate,
     CASE WHEN s.IsActive = 1 THEN NULL ELSE CAST(GETDATE() AS DATE) END,
     s.NextDueDate,
-    CASE WHEN s.IsActive = 1 THEN 0 ELSE 1 END,
+    CASE WHEN s.IsActive = 1 THEN 1 ELSE 2 END,
     s.MonthlyFee,
     SYSUTCDATETIME(),
     SYSUTCDATETIME()

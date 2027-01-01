@@ -651,3 +651,6 @@ Security check for multi-owner data isolation (BR20 to BR22). List every control
 | BR43 | **BR38 amended (Ratings):** `Home/Details` and `Home/Hostels` cards show real 1-decimal average rating and visible feedback count when visible feedback exists (or `"New"` when none exists). |
 
 **Section 7 addition (Complaints & Feedback tables):** `Complaints` (`Id`, `ResidentId`, `HostelId`, `Title(100)`, `Message(1000)`, `Status`, `CreatedAt`, `OwnerReply(1000)?`, `RepliedAt?`, `UpdatedAt?`) and `Feedbacks` (`Id`, `ResidentId`, `HostelId`, `Rating`, `Comment(500)`, `CreatedAt`, `IsHiddenByOwner`, `HiddenAt?`); all relationships use `DeleteBehavior.Restrict`.
+
+| BR44 | **Footer:** one shared partial `Views/Shared/_Footer.cshtml` is rendered by `_Layout.cshtml` on every page. It shows different quick links for a visitor, a Resident, and an Owner. It contains only links and fixed text, never database data. It links only to pages that exist. |
+| BR45 | **Footer maintenance:** when a new main page is added (FAQ content, Terms, Contact, Admin pages, and so on), the footer must be reviewed in the same task. |

@@ -124,6 +124,8 @@ public class ResidentController : Controller
             return NotFound();
         }
 
+        // Email cannot be modified for existing accounts; always preserve the stored value.
+        ModelState.Remove(nameof(model.Email));
         model.Email = profile.Email;
         model.AccountCode = profile.AccountCode;
         model.IsEmailVerified = profile.IsEmailVerified;

@@ -2,9 +2,13 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 .he-page {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   min-height: 100vh;
   color: #111827;
   background-color: #F7F6F2;
@@ -26,9 +30,10 @@ html {
 }
 
 .he-navbar-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0.85rem 1.25rem;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.75rem clamp(1rem, 3.5vw, 3.5rem);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -133,9 +138,10 @@ html {
 }
 
 .he-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 1.25rem;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 clamp(1rem, 3.5vw, 3.5rem);
 }
 
 .he-eyebrow {
@@ -157,11 +163,11 @@ html {
   min-height: 85vh;
   display: flex;
   align-items: center;
-  padding: 3.5rem 0 4rem;
+  padding: clamp(2rem, 5vw, 3.75rem) 0 clamp(2.5rem, 6vw, 4.25rem);
 }
 
 .he-hero-title {
-  font-size: clamp(2.25rem, 4.4vw, 3.65rem);
+  font-size: clamp(2rem, 4.4vw, 3.65rem);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.03em;
@@ -205,7 +211,7 @@ html {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: #111827;
   padding: 0.15rem 0;
 }
@@ -305,6 +311,34 @@ html {
 .he-float-pill--mr { bottom: 32px; right: -14px; }
 .he-float-pill--tr { top: 24px; right: -14px; }
 .he-float-pill--br { bottom: 18px; right: -10px; }
+
+@media (max-width: 991.98px) {
+  .he-hero {
+    min-height: auto;
+  }
+
+  .he-hero-collage {
+    gap: 0.75rem;
+    padding: 0.5rem 0 1rem;
+  }
+
+  .he-collage-card--offset {
+    margin-top: 1.5rem;
+  }
+
+  .he-float-pill {
+    font-size: 0.72rem;
+    padding: 0.35rem 0.6rem;
+    max-width: calc(100% - 16px);
+    white-space: normal;
+  }
+
+  .he-float-pill--tl { top: 10px; left: 8px; }
+  .he-float-pill--bc { bottom: 10px; left: 8px; }
+  .he-float-pill--mr { bottom: 48px; right: 8px; }
+  .he-float-pill--tr { top: 10px; right: 8px; }
+  .he-float-pill--br { bottom: 10px; right: 8px; }
+}
 
 /* ---------- 3. Hostel List Section ---------- */
 .he-section {

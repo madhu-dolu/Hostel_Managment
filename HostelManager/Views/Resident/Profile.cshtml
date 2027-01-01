@@ -30,11 +30,12 @@
             <div class="mb-3">
                 <label class="form-label">Email Address</label>
                 <div class="d-flex align-items-center gap-2">
-                    <input value="@Model.Email" class="form-control" readonly />
+                    <input value="@Model.Email" type="email" class="form-control" readonly />
                     <span class="status-badge @(Model.IsEmailVerified ? "status-badge--success" : "status-badge--neutral")">
                         @(Model.IsEmailVerified ? "Verified" : "Unverified")
                     </span>
                 </div>
+                <div class="form-text text-muted">Email address cannot be changed for an existing account.</div>
             </div>
 
             <div class="mb-3">
@@ -54,6 +55,15 @@
             </div>
         </form>
     </div>
+</div>
+
+<div class="d-grid d-sm-flex justify-content-sm-end mt-3 mb-4">
+    <form asp-controller="Account" asp-action="Logout" method="post" class="d-grid d-sm-inline">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-danger px-4">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> Logout
+        </button>
+    </form>
 </div>
 
 @section Scripts {

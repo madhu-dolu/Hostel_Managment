@@ -12,6 +12,7 @@
 <div class="card form-card">
     <div class="card-body">
         <form asp-action="Edit" asp-route-id="@feedbackId" method="post" data-disable-on-submit>
+            @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
 
             <div class="mb-3">

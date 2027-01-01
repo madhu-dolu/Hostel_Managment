@@ -301,6 +301,14 @@ public class HomeController : Controller
         return View(model);
     }
 
+    // WHY: Public FAQ page so guests, residents, and owners can read answers without logging in.
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult Faq()
+    {
+        return View();
+    }
+
     public IActionResult Privacy()
     {
         return View();

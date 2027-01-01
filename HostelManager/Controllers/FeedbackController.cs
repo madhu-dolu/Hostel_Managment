@@ -139,6 +139,94 @@ public class FeedbackController : Controller
         return RedirectToAction("MyFeedback");
     }
 
+    [Authorize(Roles = "Resident")]
+    [HttpGet]
+    public IActionResult Edit(int id)
+    {
+        string userId = GetUserId();
+        Feedback? feedback = _context.Feedbacks
+            .Include(f => f.Hostel)
+            .FirstOrDefault(f => f.Id == id && f.UserId == userId);
+
+        if (feedback == null)
+        {
+            return NotFound();
+        }
+
+        if (feedback.IsHiddenByOwner)
+        {
+            TempData["Error"] = "This feedback was removed by the owner and cannot be edited.";
+            return RedirectToAction("MyFeedback");
+        }
+
+        ViewBag.FeedbackId = feedback.Id;
+        ViewBag.HostelName = feedback.Hostel?.Name ?? "Your Hostel";
+
+        var model = new FeedbackCreateViewModel
+        {
+            Rating = feedback.Rating,
+            Comment = feedback.Comment
+        };
+        return View(model);
+    }
+
+    [Authorize(Roles = "Resident")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Edit(int id, FeedbackCreateViewModel model)
+    {
+        string userId = GetUserId();
+        Feedback? feedback = _context.Feedbacks
+            .Include(f => f.Hostel)
+            .FirstOrDefault(f => f.Id == id && f.UserId == userId);
+
+        if (feedback == null)
+        {
+            return NotFound();
+        }
+
+        if (feedback.IsHiddenByOwner)
+        {
+            TempData["Error"] = "This feedback was removed by the owner and cannot be edited.";
+            return RedirectToAction("MyFeedback");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.FeedbackId = feedback.Id;
+            ViewBag.HostelName = feedback.Hostel?.Name ?? "Your Hostel";
+            return View(model);
+        }
+
+        feedback.Rating = model.Rating!.Value;
+        feedback.Comment = model.Comment.Trim();
+        _context.SaveChanges();
+
+        TempData["Success"] = "Your feedback has been updated.";
+        return RedirectToAction("MyFeedback");
+    }
+
+    [Authorize(Roles = "Resident")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Delete(int id)
+    {
+        string userId = GetUserId();
+        Feedback? feedback = _context.Feedbacks
+            .FirstOrDefault(f => f.Id == id && f.UserId == userId);
+
+        if (feedback == null)
+        {
+            return NotFound();
+        }
+
+        _context.Feedbacks.Remove(feedback);
+        _context.SaveChanges();
+
+        TempData["Success"] = "Your feedback has been deleted.";
+        return RedirectToAction("MyFeedback");
+    }
+
     // ==================== OWNER ACTIONS ====================
 
     [Authorize(Roles = "Owner")]

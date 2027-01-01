@@ -2,17 +2,55 @@ using HostelManager.Data;
 using HostelManager.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Register MVC controllers and Razor views.
 builder.Services.AddControllersWithViews();
 
-// Register email sender, reminder runner, and the hourly background reminder service.
+// Register email sender, resident OTP service, reminder runner, and the hourly background reminder service.
 builder.Services.AddScoped<EmailSender>();
+builder.Services.AddScoped<ResidentEmailOtpService>();
 builder.Services.AddScoped<ReminderRunner>();
 builder.Services.AddHostedService<ReminderService>();
+
+// Add per-IP rate limiting for the resident email OTP endpoints.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync(
+            "Too many requests. Please wait a few minutes and try again.",
+            cancellationToken);
+    };
+
+    options.AddPolicy("resident-otp-request", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    options.AddPolicy("resident-otp-verify", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 15,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 // Connect HostelDbContext to SQL Server LocalDB using the connection string in appsettings.json.
 builder.Services.AddDbContext<HostelDbContext>(options =>
@@ -24,15 +62,30 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
     // Require unique emails across the whole system (BR24).
     options.User.RequireUniqueEmail = true;
 
-    // Simple password rules for beginner testing (at least 6 characters).
-    options.Password.RequiredLength = 6;
-    options.Password.RequireDigit = false;
-    options.Password.RequireLowercase = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireNonAlphanumeric = false;
+    // Strong Google-style password rules (applies to password accounts only, not Google OAuth 2.0).
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireNonAlphanumeric = true;
 })
+.AddPasswordValidator<StrongPasswordValidator>()
 .AddEntityFrameworkStores<HostelDbContext>()
 .AddDefaultTokenProviders();
+
+// Register Google sign-in only when both secrets are configured so clones without secrets still start normally.
+string? googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+string? googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+{
+    builder.Services.AddAuthentication()
+        .AddGoogle(options =>
+        {
+            options.ClientId = googleClientId;
+            options.ClientSecret = googleClientSecret;
+            options.SaveTokens = false;
+        });
+}
 
 // Tell Identity where our custom Login, Logout, and AccessDenied pages live.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -89,6 +142,7 @@ app.UseHttpsRedirection();
 // Serve static files (CSS, JS, Bootstrap) before authorization so Login/Register pages are styled.
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 
 // Authentication checks WHO the user is (reads the login cookie).
 app.UseAuthentication();

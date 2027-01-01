@@ -14,6 +14,7 @@
 - **Unlimited Hostels:** Create, edit, and delete any number of hostels (`HostelController`), with live room, bed, and active-resident counts calculated via `Count()`.
 - **Resident Invitations & Memberships:** Invite residents with cascading Hostel → Room → Bed selection, QR/token links, and manage active/vacated stays, 30-day rent due dates, and bed transfers (`InvitationController`, `MembershipController`; `/Student` redirects to `/Membership` for backward compatibility).
 - **Owner Dashboard:** View per-hostel occupancy summaries, pending payment count, and a hostel-filterable table of active residents who are due tomorrow, due today, or overdue (`DashboardController`).
+- **Shared Role-Aware Footer & FAQ:** One shared `_Footer.cshtml` partial renders on every page with role-specific quick links (Visitor, Resident, Owner), sticky bottom layout, and a public `/Home/Faq` placeholder (`Home/Privacy` also linked).
 - **Complaints & Feedback Management:** Review resident complaints filtered by status, reply and update status (`Open`, `InProgress`, `Resolved`), and moderate hostel feedback with soft-delete removal (`ComplaintController`, `FeedbackController`).
 
 ### Resident Side
@@ -97,8 +98,24 @@ Open the `https://localhost:...` URL printed in the terminal, click **Register h
 
 ---
 
+## Configuration
+
+Keep secrets and passwords out of Git.
+
+- **Local development (User Secrets):** Store your Google sign-in keys outside the repository using `dotnet user-secrets` from inside the `HostelManager` folder:
+  ```powershell
+  cd HostelManager
+  dotnet user-secrets set "Authentication:Google:ClientId" "YOUR-LOCAL-CLIENT-ID"
+  dotnet user-secrets set "Authentication:Google:ClientSecret" "YOUR-LOCAL-CLIENT-SECRET"
+  cd ..
+  ```
+- **Live / Production:** Copy `HostelManager/appsettings.Production.example.json` to `HostelManager/appsettings.Production.json`, replace the placeholder values with your real database connection string and Google OAuth credentials, and **never commit** `appsettings.Production.json`. (It is ignored by `.gitignore`.)
+- **Rule:** Never put a password, API key, or secret in `appsettings.json` or `appsettings.Development.json` — those files are tracked by Git.
+
+---
+
 ## Testing
 
 Every feature follows **Rule T1** in [PROJECT_RULES.md](file:///d:/Hostel_Managment/PROJECT_RULES.md):
 - **Build & Migration Verification:** Run `dotnet build` (0 errors) and `dotnet ef database update --project HostelManager` against LocalDB (`HostelManagerDb`).
-- **Manual Feature Verification:** Verify happy paths, field validation, role authorization (`Guest`, `Student`, `Owner`), multi-owner data isolation (`404 NotFound()` across owners), business/time rules (e.g., 5-open-complaint limit, 15-day feedback cooldown using SQL `UPDATE` backdating), XSS HTML encoding, LocalDB table checks, regression flows, mobile layout, and empty/error states.
+- **Manual Feature Verification:** Verify happy paths, field validation, role authorization (`Guest`, `Resident`, `Owner`), multi-owner data isolation (`404 NotFound()` across owners), business/time rules (e.g., 5-open-complaint limit, 15-day feedback cooldown using SQL `UPDATE` backdating), XSS HTML encoding, LocalDB table checks, regression flows, mobile layout, keyboard accessibility (`Tab`/`Enter` focus), sticky footer positioning, and empty/error states.

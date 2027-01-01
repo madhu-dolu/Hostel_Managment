@@ -1,0 +1,73 @@
+/* Shared full-bleed responsive shell and Payment card layout fixes */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    overflow-x: clip;
+}
+
+.app-content {
+    width: 100%;
+    max-width: none;
+    padding-top: 1.25rem;
+    padding-bottom: 2rem;
+}
+
+/* Full-bleed desktop & mobile-safe Login / Register framing */
+.login-page-wrap,
+.auth-split-full {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+}
+
+.login-page-wrap .form-control,
+.auth-split-full .form-control {
+    font-size: 1rem;
+    min-height: 44px;
+}
+
+.login-page-wrap .btn,
+.auth-split-full .btn {
+    min-height: 44px;
+}
+
+@media (max-width: 575.98px) {
+    .login-page-wrap {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .login-page-card {
+        padding: 1.5rem 1.25rem;
+    }
+}
+
+/* Fix Payment Requests & Payment History text column so names stay on one line */
+.payment-meta-col {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.payment-resident-name {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.payment-actions-bar .btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .payment-actions-bar .ms-auto {
+        margin-left: 0 !important;
+    }
+}

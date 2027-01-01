@@ -11,22 +11,41 @@
     <!-- 1. Minimal Sticky Top Navbar -->
     <header class="he-navbar">
         <div class="he-navbar-inner">
-            <a href="#" class="he-brand">
-                <i class="bi bi-house-door" aria-hidden="true"></i>
+            <a href="#" class="he-brand d-inline-flex align-items-center gap-2">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-2 overflow-hidden" style="width: 44px; height: 44px; flex-shrink: 0;">
+                    <img src="~/images/bookmybed-icon.png?v=3" alt="BookMyBed" width="44" height="44" style="object-fit: contain;" />
+                </span>
                 <span>HostelManager</span>
             </a>
 
-            <nav class="he-nav-links d-none d-md-flex" aria-label="Landing navigation">
+            <nav class="he-nav-links d-none d-lg-flex" aria-label="Landing navigation">
                 <a href="#hostels" class="he-nav-link">Browse Hostels</a>
                 <a href="#for-owners" class="he-nav-link">For Owners</a>
             </nav>
 
             <div class="d-flex align-items-center gap-2">
-                <a asp-controller="Account" asp-action="Login" class="he-btn-dark">Login</a>
-                <a asp-controller="Account" asp-action="Register" class="he-btn-outline d-none d-sm-inline-flex">List your PG</a>
+                <a asp-controller="Account" asp-action="Login" class="he-btn-dark d-none d-lg-inline-flex">Login</a>
+                <a asp-controller="Account" asp-action="Register" class="he-btn-outline d-none d-lg-inline-flex">List your PG</a>
+                <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#heMobileMenu" aria-label="Open menu" style="min-width: 44px; min-height: 44px;">
+                    <i class="bi bi-list fs-5" aria-hidden="true"></i>
+                </button>
             </div>
         </div>
     </header>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="heMobileMenu" aria-labelledby="heMobileMenuLabel">
+        <div class="offcanvas-header border-bottom">
+            <h2 class="offcanvas-title h5 fw-bold mb-0" id="heMobileMenuLabel">HostelManager</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-3">
+            <a href="#hostels" class="he-nav-link py-2" data-bs-dismiss="offcanvas">Browse Hostels</a>
+            <a href="#for-owners" class="he-nav-link py-2" data-bs-dismiss="offcanvas">For Owners</a>
+            <hr class="my-1" />
+            <a asp-controller="Account" asp-action="Login" class="he-btn-dark w-100">Login</a>
+            <a asp-controller="Account" asp-action="Register" class="he-btn-outline w-100">List your PG</a>
+        </div>
+    </div>
 
     <!-- 2. Hero Section -->
     <section class="he-hero">
@@ -269,34 +288,5 @@
             </div>
         </div>
     </section>
-
-    <!-- 5. Minimal Footer -->
-    <footer class="he-footer">
-        <div class="he-container">
-            <div class="he-footer-inner">
-                <div>
-                    <div class="he-brand mb-1">
-                        <i class="bi bi-house-door" aria-hidden="true"></i>
-                        <span>HostelManager</span>
-                    </div>
-                    <div class="small text-muted">Stay where your day flows better.</div>
-                </div>
-
-                <div class="he-footer-links">
-                    <a href="#hostels">Browse Hostels</a>
-                    <span>&middot;</span>
-                    <a href="#for-owners">For Owners</a>
-                    <span>&middot;</span>
-                    <a asp-controller="Account" asp-action="Login">Login</a>
-                    <span>&middot;</span>
-                    <a asp-controller="Account" asp-action="Register">Create Account</a>
-                </div>
-
-                <div class="small text-muted">
-                    &copy; 2026 HostelManager. All rights reserved.
-                </div>
-            </div>
-        </div>
-    </footer>
 
 </div>
