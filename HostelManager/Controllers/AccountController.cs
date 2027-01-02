@@ -174,9 +174,13 @@ public class AccountController : Controller
     // GET: /Account/Login
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool googleError = false)
     {
-        ViewData["ReturnUrl"] = returnUrl;
+        ViewData["ReturnUrl"] = googleError ? null : returnUrl;
+        if (googleError)
+        {
+            ModelState.AddModelError(string.Empty, "Google sign-in could not be completed. Please try again or use your email and password.");
+        }
         return View();
     }
 
@@ -295,7 +299,7 @@ public class AccountController : Controller
         IdentityUser? user = await _userManager.FindByEmailAsync(email.Trim());
         if (user == null)
         {
-            TempData["Error"] = "No account found for this Google email. Owners can register first. Residents must ask their hostel owner to create the account.";
+            TempData["Error"] = "No account found for this Google email. Please create an owner or resident account first.";
             return RedirectToAction(nameof(Login), new { returnUrl });
         }
 
