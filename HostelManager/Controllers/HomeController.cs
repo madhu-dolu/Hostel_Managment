@@ -50,10 +50,14 @@ public class HomeController : Controller
     }
 
     // Shared helper that loads public hostel cards (with optional name/address search).
-    private List<BrowseHostelCardViewModel> BuildHostelCards(string? search)
+    private const int HostelPageSize = 12;
+
+    private List<BrowseHostelCardViewModel> BuildHostelCards(string? search, int page, out int pageCount, out int currentPage)
     {
         // Read-only public query: load hostels with their photos and rooms (for starting rent only).
         var query = _context.Hostels
+            .AsNoTracking()
+            .AsSplitQuery()
             .Include(h => h.Images)
             .Include(h => h.Rooms)
             .AsQueryable();
@@ -64,13 +68,21 @@ public class HomeController : Controller
             query = query.Where(h => h.Name.Contains(term) || h.Address.Contains(term));
         }
 
+        int totalHostels = query.Count();
+        pageCount = Math.Max(1, (int)Math.Ceiling(totalHostels / (double)HostelPageSize));
+        currentPage = Math.Clamp(page, 1, pageCount);
+
         List<Hostel> hostels = query
             .OrderBy(h => h.Name)
+            .ThenBy(h => h.Id)
+            .Skip((currentPage - 1) * HostelPageSize)
+            .Take(HostelPageSize)
             .ToList();
 
-        // WHY: Load visible feedback averages and counts per hostel in one query (hidden feedback excluded).
+        // Only calculate ratings for hostels displayed on this page.
+        List<int> hostelIds = hostels.Select(h => h.Id).ToList();
         var ratingStats = _context.Feedbacks
-            .Where(f => !f.IsHiddenByOwner)
+            .Where(f => !f.IsHiddenByOwner && hostelIds.Contains(f.HostelId))
             .GroupBy(f => f.HostelId)
             .Select(g => new
             {
@@ -133,7 +145,7 @@ public class HomeController : Controller
         }
 
         // Guests (not logged in) see the long-scrolling editorial landing page with live hostel search.
-        List<BrowseHostelCardViewModel> cards = BuildHostelCards(search);
+        List<BrowseHostelCardViewModel> cards = BuildHostelCards(search, 1, out _, out _);
         ViewBag.Search = search;
         return View(cards);
     }
@@ -141,10 +153,12 @@ public class HomeController : Controller
     // GET: /Home/Hostels (public browse listing, BR34-BR38)
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Hostels(string? search)
+    public IActionResult Hostels(string? search, int page = 1)
     {
-        List<BrowseHostelCardViewModel> cards = BuildHostelCards(search);
+        List<BrowseHostelCardViewModel> cards = BuildHostelCards(search, page, out int pageCount, out int currentPage);
         ViewBag.Search = search;
+        ViewBag.PageCount = pageCount;
+        ViewBag.CurrentPage = currentPage;
         return View(cards);
     }
 
@@ -314,6 +328,7 @@ public class HomeController : Controller
         return View();
     }
 
+    [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

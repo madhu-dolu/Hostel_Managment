@@ -1,6 +1,7 @@
  # Project-specific private uploads (payment screenshots)
 PrivateUploads/
 HostelManager/PrivateUploads/
+~$*
 
 # .NET build outputs
 bin/

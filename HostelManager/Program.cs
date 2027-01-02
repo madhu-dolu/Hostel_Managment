@@ -84,6 +84,26 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             options.ClientId = googleClientId;
             options.ClientSecret = googleClientSecret;
             options.SaveTokens = false;
+            options.Events.OnRemoteFailure = context =>
+            {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("GoogleAuth");
+                // Log a category only. Provider messages can contain sensitive information.
+                string message = context.Failure?.Message ?? string.Empty;
+                string category = message.Contains("correlation", StringComparison.OrdinalIgnoreCase) ? "correlation"
+                    : message.Contains("state", StringComparison.OrdinalIgnoreCase) ? "state"
+                    : message.Contains("invalid_client", StringComparison.OrdinalIgnoreCase) ? "invalid_client"
+                    : message.Contains("invalid_grant", StringComparison.OrdinalIgnoreCase) ? "invalid_grant"
+                    : message.Contains("access_denied", StringComparison.OrdinalIgnoreCase) ? "access_denied"
+                    : "other";
+                logger.LogWarning("Google sign-in remote failure: {Category}, request {TraceId}",
+                    category, context.HttpContext.TraceIdentifier);
+
+                context.Response.Redirect(context.Request.PathBase.Add(new PathString("/Account/Login")).ToUriComponent() + "?googleError=true");
+                context.HandleResponse();
+                return Task.CompletedTask;
+            };
         });
 }
 
@@ -124,6 +144,8 @@ if (!EF.IsDesignTime)
         {
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
             logger.LogError(ex, "An error occurred while migrating or seeding the database on startup.");
+            // Do not accept requests when the database or required roles are not ready.
+            throw;
         }
     }
 }
