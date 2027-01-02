@@ -33,7 +33,6 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
     public DbSet<ResidentInvitation> ResidentInvitations { get; set; }
     public DbSet<Complaint> Complaints { get; set; }
     public DbSet<Feedback> Feedbacks { get; set; }
-    public DbSet<ResidentEmailOtp> ResidentEmailOtps { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -135,6 +134,12 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
         builder.Entity<HostelMembership>()
             .HasIndex(m => new { m.UserId, m.Status });
 
+        // A bed can belong to only one active stay. Old stays may keep their bed information.
+        builder.Entity<HostelMembership>()
+            .HasIndex(m => m.BedId)
+            .IsUnique()
+            .HasFilter("[Status] = 1 AND [BedId] IS NOT NULL");
+
         builder.Entity<HostelMembership>()
             .HasOne(m => m.Hostel)
             .WithMany()
@@ -212,19 +217,6 @@ public class HostelDbContext : IdentityDbContext<IdentityUser>
             .HasOne(f => f.HostelMembership)
             .WithMany()
             .HasForeignKey(f => f.HostelMembershipId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        // ResidentEmailOtp: short-lived, single-use 6-digit email OTPs for Resident login.
-        builder.Entity<ResidentEmailOtp>()
-            .HasIndex(o => new { o.Email, o.CreatedAtUtc });
-
-        builder.Entity<ResidentEmailOtp>()
-            .HasIndex(o => new { o.UserId, o.IsInvalidated, o.ConsumedAtUtc, o.ExpiresAtUtc });
-
-        builder.Entity<ResidentEmailOtp>()
-            .HasOne<IdentityUser>()
-            .WithMany()
-            .HasForeignKey(o => o.UserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
