@@ -1,6 +1,7 @@
 using HostelManager.Data;
 using HostelManager.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Register MVC controllers and Razor views.
 builder.Services.AddControllersWithViews();
+
+// Persist Data Protection keys on disk (outside wwwroot, git-ignored) so login cookies
+// and Google OAuth state cookies survive app pool restarts on shared hosting.
+string dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "PrivateUploads", "keys");
+Directory.CreateDirectory(dataProtectionKeysPath);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath))
+    .SetApplicationName("HostelManager");
 
 // Register email sender, reminder runner, and the hourly background reminder service.
 builder.Services.AddScoped<EmailSender>();
